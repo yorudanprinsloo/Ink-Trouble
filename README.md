@@ -1,22 +1,32 @@
 # Nib & Smudge in Ink Trouble
 
-A two-player co-op cartoon game for phones, drawn in a hand-inked 1930s style. Play it in the browser at **https://yorudanprinsloo.github.io/ink-trouble/**. It works on Android and iPhone.
+A two-player co-op cartoon game for phones, in 3D with a hand-inked 1930s look. Play it in the browser at **https://yorudanprinsloo.github.io/Ink-Trouble/**. It is made for Android and iPhone browsers.
 
 ## How to play together
 1. Both of you open the link and turn your phones sideways.
-2. One player taps **HOST A GAME** and shares the 4-letter room code with the **INVITE** button.
+2. One player taps **HOST A GAME**, picks Nib or Smudge, and shares the 4-letter room code with **INVITE**.
 3. The other player taps **JOIN A GAME** and types the code.
 
-Both phones need internet. There is also a one-phone practice mode.
+Both phones need internet. If one phone drops out, the game pauses and that player can join again with the same code. You can also play alone with a helper partner.
+
+## Controls
+Drag on the left side to move. The buttons on the right are JUMP, INK or RUB, a special move (Nib's SPLOT bouncy pad, Smudge's DASH) and, in boss fights, SUPER, which needs both players to press it. In the escapes, slide left and right to change lanes.
 
 ## What's in it
-Three worlds: The Ink Desk, The Music Room and The Clock Tower. Each world plays in this order:
-- **Puzzle.** Take turns solving rooms while the waiting player plays Hop Blot on the pocket phone.
-- **Escape.** A 3-lane run while the world's boss chases you. Smudge erases pencil walls, Nib bridges ink pits, and you share 6 hearts.
-- **Boss fight.** Smudge rubs off the armour and Nib's ink does the damage.
+- **Three worlds:** The Ink Desk, The Music Room and The Clock Tower. Each one is a puzzle level, an escape run and a boss fight.
+- **Puzzle levels:** two paths side by side. What you do on your path opens your partner's, and the other way round. Nib inks dotted shapes into solid ground and Smudge rubs out pencil walls. Some clues show on only one phone, so you have to tell each other.
+- **Escapes:** the boss chases you down a road that splits, and your keys open your partner's gates.
+- **Seven kinds of enemy**, including a paperclip that grabs one player until the other frees them.
+- **Doodle Rush:** survive waves of enemies for a high score. There is also a boss rush.
+- **Three difficulties:** Chill, Classic and Brutal.
 
 ## Code
-- `index.html`, `js/`: the game. Plain JavaScript with canvas, and no build step.
-- `peerjs.min.js`: PeerJS 1.5.5 (MIT), used for two-phone play over WebRTC.
-- `android/`: a WebView wrapper and `build.sh` for an Android APK. The signing key is not in the repo.
-- `tests/`: Playwright playtest scripts.
+- `src/`: the game. `core`, `levels`, `adv`, `foes`, `bullets`, `boss`, `run` and `game` are the rules and have no graphics in them. `gfx`, `models`, `world` and `view` draw it with three.js. `net.js` links the two phones over WebRTC.
+- `game.js`: the built game. Run `npm install` and then `./build.sh` after changing anything in `src/`.
+- `peerjs.min.js`: PeerJS 1.5.5 (MIT). three.js is MIT. The fonts in `fonts/` are Ranchers and Josefin Sans (SIL Open Font License).
+- `android/`: a WebView wrapper. Copy `index.html`, `style.css`, `game.js`, `peerjs.min.js`, `icon.png` and `fonts/` into `android/assets/`, then run `android/build.sh`. The signing key is not in the repo.
+
+## Tests
+- `node tests/puzzles.mjs` plays the three puzzle levels from start to finish with two scripted players.
+- `node tests/two-phones.cjs [first] [last] [lag ms]` plays the story in two linked browser tabs. It needs Playwright, and the folder served on port 8123.
+- `node tests/reconnect.cjs` checks dropping out and rejoining between two tabs. It has the same needs.

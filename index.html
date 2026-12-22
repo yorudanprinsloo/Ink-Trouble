@@ -2,29 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#1a120c">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1c1822">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Ink Trouble">
-<link rel="apple-touch-icon" href="icon.png">
+<meta name="description" content="A two-player co-op cartoon adventure for two phones.">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
 <title>Nib &amp; Smudge in Ink Trouble</title>
-<style>
-html,body{margin:0;height:100%;background:#1a120c;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-canvas{display:block;touch-action:none}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="film"></div><div id="danger"></div>
+<div id="ui"></div>
+<div id="turn"><div class="phone"></div><b>Turn your phone sideways</b></div>
 <script src="peerjs.min.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/art.js"></script>
-<script src="js/core.js"></script>
-<script src="js/bosses.js"></script>
-<script src="js/puzzle.js"></script>
-<script src="js/runner.js"></script>
-<script src="js/minigame.js"></script>
-<script src="js/net.js"></script>
-<script src="js/ui.js"></script>
+<script src="game.js"></script>
 </body>
 </html>
