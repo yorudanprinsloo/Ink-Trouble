@@ -1,6 +1,5 @@
 // Ink Trouble — synthesized ragtime music and cartoon sound effects (Web Audio, no files).
-'use strict';
-const AU = {
+export const AU = {
   ctx: null, master: null, mus: null, fx: null, noiseBuf: null, on: true,
   init() {
     if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume(); return; }
@@ -46,7 +45,7 @@ const AU = {
 };
 
 // Sound effects by name. Kept short and punchy, rubber-hose cartoon style.
-const SFX = {
+export const SFX = {
   last: {},
   play(name, id) {
     if (!AU.ctx || !AU.on) return;
@@ -85,11 +84,25 @@ const SFX = {
   coin(id, t) { AU.tone(988, 0.06, 'square', 0.04, 0, t); AU.tone(1318, 0.12, 'square', 0.04, 0, t + 0.06); },
   oops(id, t) { AU.tone(400, 0.12, 'triangle', 0.08, 0, t, 300); AU.tone(300, 0.2, 'triangle', 0.08, 0, t + 0.12, 200); },
   turn(id, t) { [659, 784, 988].forEach((f, i) => AU.tone(f, 0.12, 'triangle', 0.09, 0, t + i * 0.09)); },
+  boing(id, t) { AU.tone(180, 0.3, 'triangle', 0.14, 0, t, 620); AU.tone(360, 0.2, 'sine', 0.06, 0, t + 0.04, 900); },
+  launch(id, t) { AU.tone(200, 0.7, 'sine', 0.14, 0, t, 1500); AU.noise(0.3, 0.2, 900, 'bandpass', 0, t); },
+  cp(id, t) { [784, 1046].forEach((f, i) => AU.tone(f, 0.12, 'triangle', 0.07, 0, t + i * 0.08)); },
+  draw(id, t) { AU.noise(0.3, 0.16, 1400, 'bandpass', 0, t, 3); [330, 440, 554].forEach((f, i) => AU.tone(f, 0.12, 'triangle', 0.09, 0, t + i * 0.05)); },
+  click(id, t) { AU.tone(260, 0.06, 'square', 0.08, 0, t, 180); AU.tone(520, 0.05, 'square', 0.05, 0, t + 0.05); },
+  solve(id, t) { [523, 659, 784, 1046, 1318].forEach((f, i) => AU.tone(f, 0.22, 'triangle', 0.1, 0, t + i * 0.08)); },
+  tick(id, t) { AU.tone(1500, 0.03, 'square', 0.06, 0, t); AU.tone(900, 0.04, 'square', 0.05, 0, t + 0.02); },
+  spawn(id, t) { AU.noise(0.25, 0.12, 2200, 'bandpass', 0, t, 4); AU.tone(240, 0.25, 'sine', 0.06, 0, t, 520); },
+  poof(id, t) { AU.noise(0.2, 0.2, 700, 'lowpass', 0, t); AU.tone(620, 0.16, 'sine', 0.09, 0, t, 160); },
+  blare(id, t) { [196, 247, 294].forEach(f => AU.tone(f, 0.5, 'sawtooth', 0.06, 0, t, f * 0.94)); AU.tone(70, 0.4, 'sine', 0.2, 0, t, 40); },
+  fanfare(id, t) { [523, 523, 523, 698, 880, 784, 1046].forEach((f, i) => AU.tone(f, i > 4 ? 0.4 : 0.14, 'square', 0.06, 0, t + [0, 0.12, 0.24, 0.36, 0.52, 0.7, 0.84][i])); },
+  key0(id, t) { AU.tone(523, 0.5, 'triangle', 0.16, 0, t); }, key1(id, t) { AU.tone(659, 0.5, 'triangle', 0.16, 0, t); }, key2(id, t) { AU.tone(784, 0.5, 'triangle', 0.16, 0, t); }, key3(id, t) { AU.tone(1046, 0.5, 'triangle', 0.16, 0, t); },
   door(id, t) { AU.tone(120, 0.5, 'sawtooth', 0.06, 0, t, 80); AU.noise(0.4, 0.1, 600, 'bandpass', 0, t); }
 };
 
 // Tiny ragtime band: oom-pah bass, chord stabs, brushed snare and a clarinet-ish melody.
 const TUNES = {
+  music: { bpm: 122, key: 65, ch: [['M', 0], ['7', 9], ['m', 2], ['7', 7], ['m', 4], ['7', 9], ['7', 2], ['7', 7]], seed: 23 },
+  tower: { bpm: 108, key: 57, ch: [['m', 0], ['m', 0], ['m', 5], ['7', 7], ['m', 0], ['M', 8], ['7', 7], ['m', 0]], seed: 52 },
   title: { bpm: 128, key: 58, ch: [['M', 0], ['M', 0], ['7', 9], ['7', 9], ['7', 2], ['7', 7], ['M', 0], ['7', 7]], seed: 3 },
   boss1: { bpm: 150, key: 60, ch: [['M', 0], ['M', 0], ['7', 9], ['7', 9], ['7', 2], ['7', 7], ['M', 0], ['7', 7]], seed: 11 },
   boss2: { bpm: 162, key: 65, ch: [['M', 0], ['7', 9], ['m', 2], ['7', 7], ['M', 0], ['7', 9], ['7', 2], ['7', 7]], seed: 27 },
@@ -99,7 +112,7 @@ const TUNES = {
 };
 const CHORD = { M: [0, 4, 7], m: [0, 3, 7], '7': [0, 4, 7, 10] };
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-const MUS = {
+export const MUS = {
   tune: null, name: '', next: 0, step: 0, mel: null,
   start(name) {
     if (this.name === name && this.tune) return;
