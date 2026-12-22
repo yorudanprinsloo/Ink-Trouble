@@ -18,7 +18,7 @@ Drag on the left side to move. The buttons on the right are JUMP, INK or RUB, a 
 - **Escapes:** the boss chases you down a road that splits, and your keys open your partner's gates.
 - **Seven kinds of enemy**, including a paperclip that grabs one player until the other frees them.
 - **Doodle Rush:** survive waves of enemies for a high score. There is also a boss rush.
-- **Two difficulties:** Chill and Classic.
+- **Three difficulties:** Chill, Classic and Brutal.
 
 ## Code
 - `src/`: the game. `core`, `levels`, `adv`, `foes`, `bullets`, `boss`, `run` and `game` are the rules and have no graphics in them. `gfx`, `models`, `world` and `view` draw it with three.js. `net.js` links the two phones over WebRTC.
@@ -29,3 +29,4 @@ Drag on the left side to move. The buttons on the right are JUMP, INK or RUB, a 
 ## Tests
 - `node tests/puzzles.mjs` plays the three puzzle levels from start to finish with two scripted players.
 - `node tests/two-phones.cjs [first] [last] [lag ms]` plays the story in two linked browser tabs. It needs Playwright, and the folder served on port 8123.
+- `node tests/reconnect.cjs` checks dropping out and rejoining between two tabs. It has the same needs.

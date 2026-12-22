@@ -17,11 +17,12 @@ export function startStage(i, skip) {
   if (G.mode === 'story' && !skip && st.story) { ev('story', i); return; }
   ev('stage', { ep: G.epoch + 1, mode: G.mode, i, kind: G.mode === 'rush' ? 'rush' : G.mode === 'bossrush' ? 'boss' : st.k, seed: 1 + Math.floor(Math.random() * 1e6), diff: G.diff, w: G.mode === 'rush' ? Math.floor(Math.random() * 3) : st.w });
 }
-H.story = i => { G.stage = i; G.story = { id: STAGES[i].story, w: STAGES[i].w, line: 0 }; G.kind = ''; setSt('story'); };
+H.story = i => { G.last = ['story', i]; G.stage = i; G.story = { id: STAGES[i].story, w: STAGES[i].w, line: 0 }; G.kind = ''; setSt('story'); };
 R.story = (who, line) => { if (G.st !== 'story' || line !== G.story.line) return; if (G.story.line + 1 >= STORY[G.story.id].length) startStage(G.stage, true); else ev('line', G.story.line + 1); };
 R.skip = () => { if (G.st === 'story') startStage(G.stage, true); };
 H.line = n => { G.story.line = n; onState.fn('line'); };
 H.stage = o => {
+  G.last = ['stage', { ...o }]; G.snapT = -1; // G.last is what a partner who rejoins gets sent
   G.mode = o.mode; G.stage = o.i; G.kind = o.kind; G.seed = o.seed; G.diff = o.diff; G.world = o.w; G.epoch = Math.max(G.epoch + 1, o.ep); G.hostEpoch = o.ep; G.paused = false;
   G.boss = G.run = G.rush = null; G.foes = []; G.bul = []; G.puds = []; G.shots = []; G.pads = []; G.sup = G.mode === 'bossrush' && o.i !== 2 ? G.sup : 0; G.supP = [-9, -9]; G.falls = [0, 0]; G.hits = [0, 0]; G.stageT = 0; G.stars = 0; G.time = 0; G.banner = null; G.story = null; G.ready = [false, false];
   resetPlayers();
@@ -118,9 +119,10 @@ export function snap() {
   return o;
 }
 export function applySnap(o) {
-  if (!G.kind || o.e !== G.hostEpoch) return;
+  if (!G.kind || o.e !== G.hostEpoch || o.t < G.snapT) return; // snapshots can arrive out of order
+  G.snapT = o.t;
   const off = o.t + 0.04 - G.time; if (Math.abs(off) > 0.6) { G.time = o.t; G.toff = 0; } else G.toff = off;
-  unpackThem(o.me); o.pl.forEach((a, i) => { G.p[i].hp = a[0]; if (!a[1] && G.p[i].down) { G.p[i].down = false; } });
+  unpackThem(o.me); o.pl.forEach((a, i) => { const p = G.p[i], d = !!a[1]; p.hp = a[0]; if (p.down !== d) { p.down = d; p.downT = 0; if (d) p.held = 0; } });
   G.sup = o.su; G.supP = o.sp; [G.stars, G.falls, G.hits, G.stageT] = o.st;
   if (o.r) applyRun(o.r); if (o.a && G.L) applyAdv(o.a); if (o.f && G.L) applyFoes(o.f); if (o.b) applyBoss(o.b); if (o.q && G.rush) { G.rush.wave = o.q[0]; G.rush.score = o.q[1]; }
 }

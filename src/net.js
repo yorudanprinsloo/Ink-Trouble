@@ -5,7 +5,7 @@ import { resumeInfo, snap, applySnap, packMe, unpackThem, onState } from './game
 const LETTERS = 'ACDEFHJKMNPRTUVWXY', PREFIX = 'inktrouble-v3-';
 const bcMode = typeof location !== 'undefined' && /net=bc/.test(location.search);
 export const NET = {
-  peer: null, rel: null, unr: null, bc: null, code: '', status: '', connected: false, role: '', hostRole: 0, t: 0, heard: 0, on() { }, tries: 0,
+  peer: null, rel: null, unr: null, bc: null, code: '', status: '', connected: false, role: '', hostRole: 0, t: 0, heard: 0, on() { }, tries: null,
   say(s, bad) { this.status = s; this.bad = !!bad; this.on(); },
   newCode() { let c = ''; for (let i = 0; i < 4; i++) c += LETTERS[Math.floor(Math.random() * LETTERS.length)]; return c; },
   host(who) {
@@ -35,9 +35,9 @@ export const NET = {
   },
   openBC() { this.bc = new BroadcastChannel('ink3-' + this.code); this.bc.onmessage = e => { if (e.data.f !== this.role) this.data(e.data.d); }; },
   raw(d, un) { if (this.bc) { this.bc.postMessage({ f: this.role, d }); return; } const c = un && this.unr && this.unr.open ? this.unr : this.rel; if (c && c.open) try { c.send(d); } catch (e) { } },
-  lost() { if (!this.connected) return; this.connected = false; if (this.role === 'host') { this.say('Your partner dropped out. They can join again with code ' + this.code + '.'); } else { this.say('Lost the connection. Trying again...'); this.retry(40); } if (G.kind) H.pause(true); },
-  retry(n) { if (this.connected || this.role !== 'client') return; if (!n) { this.say('Could not reconnect. Join again with code ' + this.code + '.', 1); return; } const c = this.code; this.join(c); this.status = 'Reconnecting...'; setTimeout(() => { if (!this.connected) this.retry(n - 1); }, 4500); },
-  close() { try { if (this.peer) { const p = this.peer; this.peer = null; p.destroy(); } } catch (e) { } try { if (this.bc) this.bc.close(); } catch (e) { } this.rel = this.unr = this.bc = null; this.connected = false; NETX.out = []; },
+  lost() { if (!this.connected) return; this.connected = false; if (this.role === 'host') { this.say('Your partner dropped out. They can join again with code ' + this.code + '.'); } else { this.say('Lost the connection. Trying again...'); this.retry(40); } if (G.kind || G.st === 'story') H.pause(true); },
+  retry(n) { if (this.connected || this.role !== 'client') return; if (!n) { this.say('Could not reconnect. Join again with code ' + this.code + '.', 1); return; } const c = this.code; this.join(c); this.say('Reconnecting...'); this.tries = setTimeout(() => { if (!this.connected) this.retry(n - 1); }, 4500); },
+  close() { clearTimeout(this.tries); try { if (this.peer) { const p = this.peer; this.peer = null; p.destroy(); } } catch (e) { } try { if (this.bc) this.bc.close(); } catch (e) { } this.rel = this.unr = this.bc = null; this.connected = false; NETX.out = []; },
   leave() { this.raw(['bye']); this.close(); this.role = ''; NETX.role = 'local'; },
   data(d) {
     if (!Array.isArray(d)) return; const [k, a, b] = d; this.heard = performance.now();
@@ -57,7 +57,7 @@ export const NET = {
   tick(dt) {
     if (!this.connected) return;
     if (performance.now() - this.heard > 8000) { this.lost(); return; } // phone locked or signal gone
-    if (this.role === 'host' && NETX.out.length) { for (const e of NETX.out) if (e[0] === 'stage' || e[0] === 'story') { G.last = e[0] === 'stage' ? ['stage', { ...e[1] }] : e; } this.raw(['ev', NETX.out]); NETX.out = []; }
+    if (this.role === 'host' && NETX.out.length) { this.raw(['ev', NETX.out]); NETX.out = []; }
     this.t -= dt; if (this.t > 0) return; this.t = 1 / 25;
     if (this.role === 'host') this.raw(['sn', snap()], 1); else this.raw(['st', packMe(), G.hostEpoch], 1);
   }

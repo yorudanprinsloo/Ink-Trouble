@@ -67,3 +67,4 @@ table{border-collapse:collapse;margin:.3em auto .9em}td,th{padding:.22em .8em;te
 @media (orientation:portrait) and (max-width:820px){#turn{display:flex}}
 @media (prefers-reduced-motion:reduce){.phone,#ba.hot,#bu.hot{animation:none}}
 #done .card{min-width:calc(var(--u)*36)}#done table{margin-left:0}#done:not(.dim){justify-content:flex-end;padding-right:calc(var(--r) + 3vw)}#done .rank{top:.1em;right:.35em}#done h2{padding-right:2.4em}
+#lobby .card{position:relative}#l-quit{position:absolute;right:calc(var(--u)*1.4);top:calc(var(--u)*1.1)}#l-t{padding-right:4em}#l-p{padding-right:5em}
