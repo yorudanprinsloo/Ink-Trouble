@@ -1,4 +1,4 @@
-// Stage flow, the 60-a-second step, and the helper that plays your partner in one-phone mode.
+// Stage flow and the 60-a-second step.
 import { G, H, R, NETX, VIEW, ev, req, ctl, isHost, movePlayer, stepPads, stepShots, fireAt, hostRevive, resetPlayers, DIFF, HITS, clamp, hyp, NIB, SMUDGE, SPD, solids } from './core.js';
 import { loadAdv, loadArena, stepEls, hostAdv, elTargets, snapAdv, applyAdv } from './adv.js';
 import { hostFoes, foeTouch, foeTarget, clientFoes, snapFoes, applyFoes } from './foes.js';
@@ -140,32 +140,3 @@ H.resume = o => {
   if (o.run) { const r = G.run; r.d = o.run[0]; r.lives = o.run[1]; o.run[2].forEach(i => { r.ob[i].done = 1; r.ob[i].pk = 1; }); r.ob.forEach(q => { if (q.z < r.d) q.got = { 0: 1, 1: 1 }; }); r.bosses.forEach((b, i) => { b.st = o.run[3][i]; }); p.inv = 2; }
   if (G.st === 'story') { if (o.line) H.line(o.line); } else if (G.st !== o.s) setSt(o.s); H.banner('BACK TOGETHER!');
 };
-
-// ---------- Helper partner for one-phone mode ----------
-const B = { t: 0, x: 0, z: 0, lane: 0 };
-export function bot(p, dt) {
-  const inp = { x: 0, z: 0, j: true }, q = G.p[1 - p.id]; if (G.st !== 'play') return inp;
-  if (G.kind === 'run') return botRun(p, dt);
-  if (G.kind === 'adv') return inp; // you swap between the two yourself
-  if (G.supP[1 - p.id] > G.time - 2) req(p.id, 'super');
-  B.t -= dt; if (B.t <= 0) { B.t = 0.8 + Math.random(); const s = p.id ? 1 : -1; B.x = clamp(q.x * 0.4 + s * (2 + Math.random() * 6), -12, 12); B.z = Math.random() * 9 - 3; }
-  let gx = B.x - p.x, gz = B.z - p.z; const l = hyp(gx, gz); if (l > 1) { gx /= l; gz /= l; } else gx = gz = 0;
-  if (q.down && !p.down) { gx = q.x - p.x; gz = q.z - p.z; const m = hyp(gx, gz) || 1; gx /= m; gz /= m; }
-  const fl = G.boss && G.boss.fl; if (fl) { const d = G.L.el.filter(e => e.hid && e.on).sort((a, b) => hyp(a.x - p.x, a.z - p.z) - hyp(b.x - p.x, b.z - p.z))[0]; if (d) { gx = d.x - p.x; gz = d.z - p.z; const m = hyp(gx, gz); if (m > 1) { gx /= m; gz /= m; } if (p.onG && p.y < 1 && m < 4.5) inp.jp = true; } }
-  let ax = 0, az = 0;
-  for (const b of G.bul) {
-    if (b.k === 'ring') { const d = hyp(p.x - b.x, p.z - b.z) - b.rad; if (d > 0 && d < b.spd * 0.22) inp.jp = true; }
-    else if (b.k === 'bar') { const a = Math.atan2(p.x - b.x, p.z - b.z), pr = b.dbl ? Math.PI : Math.PI * 2, df = (((a - b.ang) % pr) + pr) % pr; if (b.t > 0.8 && df < b.w * 0.24) inp.jp = true; }
-    else { const x = b.lob ? b.tx : b.x + (b.vx || 0) * 0.3, z = b.lob ? b.tz : b.z + (b.vz || 0) * 0.3, dx = p.x - x, dz = p.z - z, d = hyp(dx, dz), r = b.k === 'pend' ? 4 : 2.2; if (d < r) { ax += dx / (d + 0.1) * (r - d); az += dz / (d + 0.1) * (r - d); if (d < 1.2 && b.pink && p.id === SMUDGE) inp.sk = true; } }
-  }
-  for (const u of G.puds) { const dx = p.x - u.x, dz = p.z - u.z, d = hyp(dx, dz); if (d < 2) { ax += dx * 1.2; az += dz * 1.2; } }
-  for (const f of G.foes) { const dx = p.x - f.x, dz = p.z - f.z, d = hyp(dx, dz); if (d < 3 && f.grab !== q.id) { ax += dx / (d + 0.1) * 1.4; az += dz / (d + 0.1) * 1.4; } }
-  inp.x = gx + ax * 1.6; inp.z = gz + az * 1.6; return inp;
-}
-function botRun(p, dt) {
-  const r = G.run, inp = {}; const bad = l => r.ob.some(o => !o.done && (o.side < 0 || o.side === p.id) && o.lane === l && (o.t === 'crate' || o.t === 'blob') && o.z - r.d > -0.5 && o.z - r.d < 8.5);
-  const ahead = r.ob.filter(o => !o.done && (o.side < 0 || o.side === p.id) && o.z - r.d > 0 && o.z - r.d < r.sp);
-  for (const o of ahead) { const a = o.z - r.d; if (o.t === 'hurdle' && o.lane === p.lane && a < r.sp * 0.2) inp.jp = true; if (a < r.sp * 0.7 && (o.t === 'wall' && p.id === SMUDGE || o.t === 'gap' && p.id === NIB)) inp.sk = true; if (o.t === 'gap' && a < 3) inp.jp = true; }
-  const key = ahead.find(o => o.t === 'key' && !(o.got && o.got[p.id])); let want = p.lane; if (bad(p.lane)) want = [0, -1, 1].filter(l => !bad(l)).sort((a, b) => Math.abs(a - p.lane) - Math.abs(b - p.lane))[0] ?? p.lane; else if (key && !bad(key.lane)) want = key.lane;
-  if (want !== p.lane && Math.abs(p.rx - p.lane * LW) < 0.4) inp.lc = Math.sign(want - p.lane); if (bossOn() && Math.random() < dt * 4) inp.sk = true; return inp;
-}

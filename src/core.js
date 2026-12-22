@@ -21,7 +21,7 @@ export const G = {
   p: [mkPlayer(0), mkPlayer(1)], sig: {}, foes: [], bul: [], shots: [], pads: [], puds: [], L: null, boss: null, run: null, rush: null,
   sup: 0, supP: [-9, -9], stars: 0, starGot: {}, falls: [0, 0], hits: [0, 0], stageT: 0, story: null, ready: [false, false], nid: 1, tot: null
 };
-// role: 'local' (one phone, partner is a helper), 'host' or 'client'.
+// role: 'local' (solo, the computer plays your partner), 'host' or 'client'.
 export const NETX = { role: 'local', me: 0, out: [], sendReq: () => { } };
 export const isHost = () => NETX.role !== 'client';
 export const ctl = i => NETX.role === 'local' || NETX.me === i;
