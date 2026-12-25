@@ -59,7 +59,7 @@ export function hostFoes(dt) {
       case 'shield': { if (f.t > 3.2 * DIFF[G.diff].rate) { f.t = 0; for (const o of [-0.22, 0, 0.22]) { const a = f.face + o; shoot({ k: 'drop', x: f.x, y: f.y + 0.9, z: f.z, vx: Math.sin(a) * 6.5, vz: Math.cos(a) * 6.5, r: 0.36, pink: 1, life: 3 }); } sfx('splat'); } if (L < 2) sp = 0; break; }
     }
     if (!(f.grab >= 0)) {
-      f.x += mvx * sp * dt; f.z += mvz * sp * dt;
+      f.x += mvx * sp * (f.hot || 1) * dt; f.z += mvz * sp * (f.hot || 1) * dt;
       for (const o of G.foes) if (o !== f && o.y - f.y < 1.5) { const ox = f.x - o.x, oz = f.z - o.z, od = hyp(ox, oz), m = d.r + FOES[o.k].r; if (od < m && od > 0.01) { f.x += ox / od * (m - od) * 0.3; f.z += oz / od * (m - od) * 0.3; } }
     }
     if (!d.fly && !(f.grab >= 0)) { f.y += f.vy * dt; f.vy -= 24 * dt; if (f.y <= f.y0) { f.y = f.y0; f.vy = 0; } }
@@ -73,7 +73,7 @@ export function foeTouch(p) {
     if (f.st === 'in' || f.st === 'pop' || f.grab >= 0) continue; const d = FOES[f.k];
     if (hyp(p.x - f.x, p.z - f.z) > d.r + 0.38 || p.y > f.y + d.h || p.y + 1.4 < f.y) continue;
     if (f.k === 'clip') { if (f.st === 'leap' && p.inv <= 0 && p.held <= 0 && p.dashT <= 0) { p.held = 3.2; f.grab = p.id; req(p.id, 'clip', f.id); } continue; }
-    if (p.vy < -3 && p.y > f.y + d.h * 0.45) { p.vy = 10; p.onG = false; p.inv = Math.max(p.inv, 0.25); VIEW.sfx('boing'); req(p.id, 'df', f.id, 3, 1); continue; }
+    if (p.vy < -3 && p.y > f.y + d.h * 0.45) { p.vy = 10; p.onG = false; p.inv = Math.max(p.inv, 0.25); VIEW.sfx('boing'); req(p.id, 'df', f.id, 3, 1); if (G.goal) G.goal.stomp++; continue; }
     const l = hyp(p.x - f.x, p.z - f.z) || 1; hurtMe(p, (p.x - f.x) / l, (p.z - f.z) / l);
   }
 }

@@ -38,7 +38,7 @@ export const nid = () => (NETX.role === 'client' ? 'c' : 'h') + (G.nid++);
 
 // ev: something happened, tell both phones. req: ask the host to change something.
 export const H = {}, R = {};
-export const VIEW = { fx() { }, sfx() { }, shake() { }, pop() { }, buzz() { } };
+export const VIEW = { fx() { }, sfx() { }, shake() { }, pop() { }, buzz() { }, dress() { }, cards() { }, page() { } };
 export function ev(name, ...a) { if (H[name]) H[name](...a); if (NETX.role === 'host') NETX.out.push([name, ...a]); }
 export function req(who, name, ...a) { if (NETX.role === 'client') NETX.sendReq([name, ...a]); else if (R[name]) R[name](who, ...a); }
 H.fx = (k, x, y, z, a) => VIEW.fx(k, x, y, z, a);
@@ -157,13 +157,13 @@ export function hurtMe(p, kx, kz) { // called on the phone that owns the player
 export const onHurt = { fn() { } }; // the host hears about every hit (the prickly card answers back)
 R.hurt = who => {
   const p = G.p[who]; if (p.down || G.st !== 'play') return; if (G.party) { SKILL.hurt(who); return; } G.hits[who]++;
-  ev('ouch', who, p.hp - 1); onHurt.fn(who);
+  ev('ouch', who, Math.max(0, p.hp - (G.rush && G.rush.lap ? 2 : 1))); onHurt.fn(who); // the second time round the worlds everything hits harder
 };
 H.ouch = (who, hp) => {
   const p = G.p[who]; p.hp = hp; VIEW.buzz(who, hp <= 0 ? 160 : 60); VIEW.shake(0.35); VIEW.sfx('hurt'); VIEW.pop('POW!', p.x, p.y + 1.6, p.z, 'red'); VIEW.fx('hit', p.x, p.y + 0.8, p.z);
   if (hp <= 0) { p.down = true; p.downT = 0; p.held = 0; VIEW.sfx('down'); }
 };
-H.rev = (who, hp, by) => { const p = G.p[who]; p.down = false; p.hp = hp; p.inv = 2; p.vy = 5; p.y = Math.max(p.y - 0.8, groundAt(p.x, 60, p.z)); VIEW.sfx('revive'); VIEW.pop(by ? 'THANKS!' : 'BACK UP!', p.x, p.y + 2, p.z, 'gold'); VIEW.fx('star', p.x, p.y + 1, p.z); };
+H.rev = (who, hp, by) => { const p = G.p[who]; if (by && G.goal) G.goal.rev++; p.down = false; p.hp = hp; p.inv = 2; p.vy = 5; p.y = Math.max(p.y - 0.8, groundAt(p.x, 60, p.z)); VIEW.sfx('revive'); VIEW.pop(by ? 'THANKS!' : 'BACK UP!', p.x, p.y + 2, p.z, 'gold'); VIEW.fx('star', p.x, p.y + 1, p.z); };
 export function hostRevive(dt) {
   const [a, b] = G.p;
   if (a.down !== b.down) { const g = a.down ? a : b, l = a.down ? b : a, bond = perk(l.id, 'bond'); if (g.downT > 0.6 && hyp(g.x - l.x, g.z - l.z) < 1.7 + 2 * bond && Math.abs(g.y - l.y) < 3) ev('rev', g.id, Math.min(maxHp(g.id), 2 + 2 * bond), 1); }
@@ -173,7 +173,7 @@ R.fell = who => { G.falls[who]++; };
 R.emote = (who, k) => ev('emote', who, k);
 H.emote = (who, k) => {
   const p = G.p[who], q = G.p[1 - who]; p.emo = k; p.emoT = 2; VIEW.sfx('ui'); VIEW.pop(['<3', 'GO!', 'WAIT!', 'HELP!'][k], p.x, p.y + 2.2, p.z, k ? 'cream' : 'red');
-  if (k === 0 && q.emoT > 0 && q.emo === 0 && Math.abs(p.x - q.x) + Math.abs(p.z - q.z) < 4) { VIEW.pop('HIGH FIVE!', (p.x + q.x) / 2, p.y + 2.8, (p.z + q.z) / 2, 'gold'); VIEW.fx('star', (p.x + q.x) / 2, p.y + 1.6, (p.z + q.z) / 2); VIEW.sfx('revive'); }
+  if (k === 0 && q.emoT > 0 && q.emo === 0 && Math.abs(p.x - q.x) + Math.abs(p.z - q.z) < 4) { if (G.goal) G.goal.five++; VIEW.pop('HIGH FIVE!', (p.x + q.x) / 2, p.y + 2.8, (p.z + q.z) / 2, 'gold'); VIEW.fx('star', (p.x + q.x) / 2, p.y + 1.6, (p.z + q.z) / 2); VIEW.sfx('revive'); }
 };
 
 // ---------- Shots. Each phone flies its own and reports what they hit. ----------

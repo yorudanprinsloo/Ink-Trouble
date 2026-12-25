@@ -18,7 +18,7 @@ export const BARON = { key: 'baron', name: 'BARON VON BOIL', sub: 'the kettle wh
     whistle: { tele: 0.7, dur: 2.6, run(b, t, pt) { [0, 0.65, 1.3].forEach(k => { if (at(t, pt, k)) { ring(b.x, BZ + 1, 10.5); b.act = 0.4; ev('shake', 0.4); sfx('whistle'); } }); } },
     crew: { tele: 0.4, dur: 1, run(b, t, pt) { if (at(t, pt, 0)) minions(b, b.ph > 1 ? ['toast', 'pepper', 'mouse'] : ['toast', 'pepper']); } },
     boil: { tele: 0.4, dur: 9, run(b, t, pt) {
-      if (at(t, pt, 0)) { b.sp = { k: 'boil', t: 0, n: 0 }; b.tx = 0; ev('banner', "HE'S BUILDING UP STEAM! BOTH HOLD A VALVE!", 3); sfx('tele'); } const s = b.sp; if (!s) return;
+      if (at(t, pt, 0)) { b.sp = { k: 'boil', t: 0, n: 0 }; b.tx = 0; ev('banner', "STEAM'S UP! HOLD A VALVE EACH!", 3); sfx('tele'); } const s = b.sp; if (!s) return;
       if (G.sig.v0 && G.sig.v1) { if (Math.floor(s.n * 3) !== Math.floor((s.n + t - pt) * 3)) sfx('tick'); s.n += t - pt; } else s.n = Math.max(0, s.n - (t - pt) * 0.5);
       if (s.n >= 1.6) dazed(b, 'ALL STEAM, NO PUFF!'); else if (t >= 8) { b.sp = null; b.cur = ''; b.wait = 1.5; ev('blast'); }
     } }

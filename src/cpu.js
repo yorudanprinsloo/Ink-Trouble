@@ -3,10 +3,12 @@
 // out its next move from that each time it has its feet on the ground. It keeps no script, so
 // it copes when you wander off, fall in, or swap friends halfway.
 import { G, NETX, VIEW, req, clamp, hyp, groundAt, NIB, SMUDGE } from './core.js';
-import { keyX, toyX, dotAt } from './levels.js';
+import { keyX, toyX, dotAt, VALVE } from './levels.js';
 import { bossOn, LW } from './run.js';
 import { BK } from './bullets.js';
 import { botFly } from './fly.js';
+import { botParty } from './party.js';
+import { botCards } from './rush.js';
 import { CUPX, SPOTZ } from './boss2.js';
 
 const MEM = [{ id: -1, ep: -1 }, { id: -1, ep: -1 }]; let M = MEM[0]; // what each computer player remembers between steps
@@ -15,7 +17,7 @@ function reset(p) { Object.assign(M, { id: p.id, ep: G.epoch, t: 0, x: 0, z: 0, 
 export function bot(p, dt) {
   M = MEM[p.id]; const q = G.p[1 - p.id]; if (G.st !== 'play') return { x: 0, z: 0, j: true };
   if (M.id !== p.id || M.ep !== G.epoch) reset(p);
-  if (G.kind === 'run') return botRun(p, dt); if (G.kind === 'fly') return botFly(p, dt);
+  if (G.kind === 'run') return botRun(p, dt); if (G.kind === 'fly') return botFly(p, dt); if (G.party) return botParty(p, dt); if (G.rush && NETX.role !== 'client') botCards(p, dt);
   if (G.kind === 'adv') return botAdv(p, q, dt);
   return botFight(p, q, dt, 0, 12);
 }
@@ -27,9 +29,10 @@ function botFight(p, q, dt, zc, hw) {
   M.t -= dt; if (M.t <= 0) { M.t = 0.8 + Math.random(); const s = p.id ? 1 : -1; M.x = clamp(q.x * 0.4 + s * (2 + Math.random() * 6), -hw, hw); M.z = zc + Math.random() * 9 - 3; }
   let gx = M.x - p.x, gz = M.z - p.z; const l = hyp(gx, gz); if (l > 1) { gx /= l; gz /= l; } else gx = gz = 0;
   if (q.down && !p.down) { gx = q.x - p.x; gz = q.z - p.z; const m = hyp(gx, gz) || 1; gx /= m; gz /= m; }
+  const hd = G.rush && !q.down && p.hp < 3 && G.rush.hearts[0]; if (hd) { gx = hd.x - p.x; gz = hd.z - p.z; const m = hyp(gx, gz); if (m > 1) { gx /= m; gz /= m; } }
   const fl = G.boss && G.boss.fl; if (fl) { const d = G.L.el.filter(e => e.hid && e.on).sort((a, b) => hyp(a.x - p.x, a.z - p.z) - hyp(b.x - p.x, b.z - p.z))[0]; if (d) { gx = d.x - p.x; gz = d.z - p.z; const m = hyp(gx, gz); if (m > 1) { gx /= m; gz /= m; } if (p.onG && p.y < 1 && m < 4.5) inp.jp = true; } }
   let ax = 0, az = 0; const sp = G.boss && G.boss.sp, to = (x, z) => { gx = x - p.x; gz = z - p.z; const m = hyp(gx, gz); if (m > 1) { gx /= m; gz /= m; } };
-  if (sp && sp.k === 'boil') to(p.id ? 9 : -9, 3.5); if (sp && sp.k === 'cups' && sp.who !== p.id) { if (sp.t > 5) to(CUPX[sp.at], SPOTZ); else to(CUPX[1], 5); }
+  if (sp && sp.k === 'boil') to(p.id ? VALVE[0] : -VALVE[0], VALVE[1]); if (sp && sp.k === 'cups' && sp.who !== p.id) { if (sp.t > 5) to(CUPX[sp.at], SPOTZ); else to(CUPX[1], 5); }
   if (G.L.holes) { // keep to the sheets of floor that are still there
     const S = G.L.el.filter(e => e.strip !== undefined), ok = e => e && e.on && !(e.warn > G.time), i = S.reduce((a, e, j) => Math.abs(e.x - p.x) < Math.abs(S[a].x - p.x) ? j : a, 0); let a = i, b = i;
     if (!ok(S[i])) { const n = [i - 1, i + 1].filter(j => ok(S[j])).sort((j, k) => Math.abs(S[j].x - p.x) - Math.abs(S[k].x - p.x))[0]; if (n !== undefined) { to(S[n].x, p.z); if (!S[i].on && p.onG) inp.jp = true; } } else { while (ok(S[a - 1])) a--; while (ok(S[b + 1])) b++; const lo = S[a].x - 2.1, hi = S[b].x + 2.1; if (p.x + gx < lo) gx = Math.max(gx, (lo - p.x) * 1.5); if (p.x + gx > hi) gx = Math.min(gx, (hi - p.x) * 1.5); M.lo = lo; M.hi = hi; }

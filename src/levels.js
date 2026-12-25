@@ -213,12 +213,13 @@ function clockTower() {
 
 export const ADV = [inkDesk, musicRoom, clockTower]; // levels2.js adds the rest
 
+export const VALVE = [7, -0.5]; // where the Baron's two steam valves are: x (Nib's side is minus) and z
 export function arenaLevel(world, boss) {
   const b = builder(world), L = b.L; L.arena = true; L.bossArena = !!boss;
   // the last boss tears strips out of the floor, so there it is five sheets that Nib can ink back in
   if (world === 5 && boss) for (let i = 0; i < 5; i++) b.draw((i - 2) * 5.6, -11, 5.5, 31, 0, 0, { strip: i, h: 0.6 });
   else b.box(0, -11, 32, 31, 0, { st: ['desk', 'stage', 'stone', 'tile', 'plank', 'sheet'][world], h: 2 }); b.cp(-4, 0, -2.5, 2.5);
-  if (boss && world === 3) { b.plate(-9, -3.5, 0, 'v0', NIB, false, { hid: 'boil', r: 1.5 }); b.plate(9, -3.5, 0, 'v1', SMUDGE, false, { hid: 'boil', r: 1.5 }); }
+  if (boss && world === 3) for (const w of [NIB, SMUDGE]) b.plate(w ? VALVE[0] : -VALVE[0], -VALVE[1], 0, 'v' + w, w, false, { hid: 'boil', r: 1.5 });
   if (boss && world === 0) { b.draw(-6, -5, 4.4, 4.4, 1.5, 7, { hid: 'flood' }); b.draw(6, -5, 4.4, 4.4, 1.5, 7, { hid: 'flood' }); }
   const k = [['inkwell', 'pencils'], ['drum', 'horn'], ['bell', 'cog'], ['jar', 'teapot'], ['block', 'teddy'], ['ball', 'pencils']][world];
   b.deco(k[0], -14, 16, 0, 1.3); b.deco(k[1], 14, 15, 0, 1.3); b.deco(k[1], -14.5, -8, 0, 1); b.deco(k[0], 14.5, -8, 0, 1);

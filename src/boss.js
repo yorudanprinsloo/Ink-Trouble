@@ -105,7 +105,7 @@ R.super = who => {
   if (G.time - G.supP[o] < 2.5) { G.sup = 0; G.supP = [-9, -9]; ev('boom'); if (G.boss) dmg(G.boss.max * 0.1, 1); for (const f of [...G.foes]) { if (f.grab >= 0) ev('free', f.grab, 1 - f.grab); f.hp = 0; } if (G.rush) G.rush.score += G.foes.length * 10; G.foes = []; for (const p of G.p) if (!p.down) ev('heal', p.id, Math.min(maxHp(p.id), p.hp + 1)); }
   else ev('banner', (who ? 'NIB' : 'SMUDGE') + ', HIT SUPER NOW!', 2.2);
 };
-H.boom = () => { H.clearbul(); VIEW.shake(1.2); VIEW.sfx('ko'); VIEW.fx('boom', 0, 1, G.boss ? -6 : 0); G.banner = { t: 'TEAM SUPER!', until: G.time + 1.8 }; };
+H.boom = () => { if (G.goal) G.goal.supers++; H.clearbul(); VIEW.shake(1.2); VIEW.sfx('ko'); VIEW.fx('boom', 0, 1, G.boss ? -6 : 0); G.banner = { t: 'TEAM SUPER!', until: G.time + 1.8 }; };
 H.heal = (who, hp) => { G.p[who].hp = hp; VIEW.fx('star', G.p[who].x, G.p[who].y + 1.5, G.p[who].z); };
 
 const r1 = v => Math.round(v * 100) / 100;

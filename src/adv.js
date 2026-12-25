@@ -76,7 +76,7 @@ function touch(p, dt) {
 // caught by the rubbing out: start again at the next safe spot in front of it
 function ahead(p, e) { const L = G.L; let k = L.cps.findIndex(c => c.d > e.v + 5); if (k < 0) k = L.cps.length - 1; p.cp = Math.max(p.cp, k); L.respawn(p); }
 R.page = (who, n) => ev('gpage', n, who);
-H.gpage = (n, who) => { G.pages[n] = 1; const e = G.L && G.L.el.find(q => q.t === 'page' && q.n === n); if (!e) return; VIEW.sfx('solve'); VIEW.fx('star', e.x, e.y, e.z); VIEW.pop('A LOST PAGE!', e.x, e.y + 1, e.z, 'gold'); };
+H.gpage = (n, who) => { G.pages[n] = 1; const e = G.L && G.L.el.find(q => q.t === 'page' && q.n === n); if (!e) return; VIEW.sfx('solve'); VIEW.fx('star', e.x, e.y, e.z); VIEW.pop('A LOST PAGE!', e.x, e.y + 1, e.z, 'gold'); VIEW.page(n); };
 R.star = (who, i) => { ev('gstar', i); };
 H.gstar = i => { G.starGot[i] = 1; G.stars = Object.keys(G.starGot).length; };
 R.draw = (who, i) => { const e = G.L.el[i]; ev('drawn', i, e.time || 999); };

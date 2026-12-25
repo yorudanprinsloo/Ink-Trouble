@@ -28,6 +28,7 @@ const other = i => 1 - i;
 
 // ---------- Both phones ----------
 export const handAt = (P, i) => { const t = Math.max(0, G.time - (P.t0 ?? G.time)), s = P.seed % 2 ? 1 : -1; return i ? Math.PI + -s * (0.9 * t + 0.012 * t * t) : s * (1.25 * t + 0.045 * t * t); };
+const handW = (P, i) => { const t = Math.max(0, G.time - (P.t0 ?? G.time)), s = P.seed % 2 ? 1 : -1; return i ? -s * (0.9 + 0.024 * t) : s * (1.25 + 0.09 * t); }; // how fast it turns
 export const handsOn = P => P.st !== 'go' ? 0 : G.time - (P.t0 ?? G.time) > 13 ? 2 : 1;
 export function stepParty(dt) {
   const P = G.party, L = G.L; P.t += dt; if (P.st === 'go' && P.T > 0) P.T = Math.max(0, P.T - dt);
@@ -92,7 +93,7 @@ const PLAY = {
     const k = P.pk; k.x += k.vx * dt; k.z += k.vz * dt; const f = Math.exp(-dt * 0.55); k.vx *= f; k.vz *= f;
     if (Math.abs(k.z) > RINK[1] - 0.6) { k.z = Math.sign(k.z) * (RINK[1] - 0.6); k.vz *= -0.88; sfx('tink'); } const gate = Math.abs(k.z) < GOAL - 0.3; if (!gate && Math.abs(k.x) > RINK[0] - 0.6) { k.x = Math.sign(k.x) * (RINK[0] - 0.6); k.vx *= -0.88; sfx('tink'); }
     if (Math.abs(k.x) > RINK[0] + 0.5) { point(k.x > 0 ? NIB : SMUDGE); return; }
-    for (const p of G.p) { const dx = k.x - p.x, dz = k.z - p.z, d = hyp(dx, dz) || 0.01; if (d < 1.35 && p.y < 1) { const nx = dx / d, nz = dz / d, pow = p.dashT > 0 ? 19 : 4.5, along = Math.max(0, k.vx * nx + k.vz * nz); k.x = p.x + nx * 1.36; k.z = p.z + nz * 1.36; const v = Math.max(along, pow + Math.max(0, p.vx * nx + p.vz * nz) * (p.dashT > 0 ? 0.2 : 1.05)); k.vx = nx * v + k.vx * 0.15; k.vz = nz * v + k.vz * 0.15; if (!(p.hk > G.time)) { p.hk = G.time + 0.15; sfx(p.dashT > 0 ? 'hit' : 'crumb'); } } }
+    P.odd = !P.odd; for (const p of P.odd ? G.p : [G.p[1], G.p[0]]) { const dx = k.x - p.x, dz = k.z - p.z, d = hyp(dx, dz) || 0.01; if (d < 1.35 && p.y < 1) { const nx = dx / d, nz = dz / d, pow = p.dashT > 0 ? 17 : 4.5, along = Math.max(0, k.vx * nx + k.vz * nz); k.x = p.x + nx * 1.36; k.z = p.z + nz * 1.36; const v = Math.max(along, pow + Math.max(0, p.vx * nx + p.vz * nz) * (p.dashT > 0 ? 0.2 : 1.05)); k.vx = nx * v + k.vx * 0.15; k.vz = nz * v + k.vz * 0.15; if (!(p.hk > G.time)) { p.hk = G.time + 0.15; sfx(p.dashT > 0 ? 'hit' : 'crumb'); } } }
     const s = hyp(k.vx, k.vz); if (s > 25) { k.vx *= 25 / s; k.vz *= 25 / s; }
   }
 };
@@ -131,7 +132,7 @@ export function botParty(p, dt) {
     const k = P.pk, g = p.id ? -1 : 1, kx = k.x + k.vx * 0.18, kz = k.z + k.vz * 0.18, tx = g * (RINK[0] + 1), a = Math.atan2(tx - kx, -kz * 0.7), bx = kx - Math.sin(a) * 1.7, bz = kz - Math.cos(a) * 1.7, behind = (p.x - k.x) * g < -0.4;
     if (!behind) go(clamp(kx - g * 3, -11, 11), clamp(kz + (p.z > kz ? 2 : -2), -7, 7), 0.75 + 0.25 * s); else { const l = go(bx, bz, 0.75 + 0.25 * s); if (l < 0.9) go(kx, kz); if (hyp(k.x - p.x, k.z - p.z) < 2.3 && Math.random() < dt * 6 * s) { const f = Math.atan2(k.x - p.x, k.z - p.z), e = Math.atan2(Math.sin(f - p.face), Math.cos(f - p.face)); if (Math.abs(e) < 0.5) inp.sk = true; } } if (k.vx * -g > 9 && Math.random() < s) go(-g * (RINK[0] - 1.4), clamp(k.z + k.vz * 0.5, -GOAL, GOAL));
   } else if (P.k === 'hand') {
-    go((p.id ? 1 : -1) * 6.5, 0, 0.6); for (let i = 0; i < handsOn(P); i++) { const w = (handAt(P, i) - (P['ha' + p.id + i] ?? handAt(P, i))) / dt; P['ha' + p.id + i] = handAt(P, i); const at = Math.atan2(p.x, p.z), T = Math.PI * 2, gap = ((at - handAt(P, i)) * Math.sign(w || 1) % T + T) % T, r = hyp(p.x, p.z), lead = 0.16 + 0.55 / r / Math.max(0.6, Math.abs(w)); if (p.jw === undefined) p.jw = 0; if (gap / Math.max(0.4, Math.abs(w)) < lead + p.jw && p.onG) { inp.jp = true; p.jw = (Math.random() - 0.5) * (0.3 - 0.13 * s) * Math.min(2.2, Math.abs(w) / 1.6); } }
+    go((p.id ? 1 : -1) * 6.5, 0, 0.6); for (let i = 0; i < handsOn(P); i++) { const w = handW(P, i), at = Math.atan2(p.x, p.z), T = Math.PI * 2, gap = ((at - handAt(P, i)) * Math.sign(w) % T + T) % T, r = hyp(p.x, p.z), lead = 0.18 + 0.55 / r / Math.abs(w); p.jw = p.jw || 0; if (gap / Math.abs(w) < Math.max(0.07, lead + p.jw) && p.onG) { inp.jp = true; p.jw = (Math.random() - 0.5) * (0.36 - 0.2 * s) * Math.min(2.2, Math.abs(w) / 1.5); } }
   } else if (P.k === 'sumo') {
     const R0 = G.L.el[0].hw, me = hyp(p.x, p.z), it = hyp(q.x, q.z); if (me > R0 - 1.5) go(0, 0); else if (d > 2.2) go(q.x * 0.85, q.z * 0.85, 0.7 + 0.3 * s); else { go(q.x, q.z); dash(it > me - 0.6 ? 5.5 : 1.6); } if (q.dashT > 0 && d < 2.6 && Math.random() < dt * 9 * s) inp.jp = true;
   }

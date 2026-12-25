@@ -62,7 +62,7 @@ export const laneX = (o, a) => o.t === 'slide' && a > 0 ? clamp(o.lane * LW + Ma
 const NEED = 24;
 export function stepRun(dt, inputs) {
   const r = G.run; r.t += dt; r.close = Math.max(0, r.close - dt * 0.4);
-  if (r.endless) { r.sp = (12.5 + 11 * Math.min(1, r.d / 5200)) * DIFF[G.diff].runSp; grow(r, r.d + 240); while (r.i0 < r.ob.length && r.ob[r.i0].z < r.d - 30) r.i0++; }
+  if (r.endless) { r.sp = (12.5 + 11 * Math.min(1, r.d / 4200) + 6 * clamp((r.d - 4200) / 6000, 0, 1)) * DIFF[G.diff].runSp; grow(r, r.d + 240); while (r.i0 < r.ob.length && r.ob[r.i0].z < r.d - 30) r.i0++; }
   else { const def = RUNS[r.i], k = clamp(r.d / r.end, 0, 1); r.sp = (def.sp[0] + (def.sp[1] - def.sp[0]) * k) * DIFF[G.diff].runSp; }
   if (G.mut.fast) r.sp *= 1.2; const pd = r.d; r.d += r.sp * dt;
   if (r.nd !== undefined) { r.nd += r.sp * dt; r.d += clamp(r.nd - r.d, -3 * dt, 3 * dt); if (Math.abs(r.nd - r.d) > 4) r.d = r.nd; }
@@ -123,7 +123,7 @@ H.rouch = (who, l) => { const r = G.run, p = G.p[who]; r.lives = l; r.close = 1;
 R.ro = (who, i) => { if (i === undefined || i === null) return; const o = G.run.ob[i]; if (o && !o.done) ev('rdone', i, who); };
 // Both friends on a pair of pads in the same moment: a heart back, or stars when you have them all
 R.rduet = (who, i) => { const r = G.run, o = r.ob[i]; o.by = who; const m = r.ob.find(q => q.t === 'duet' && q !== o && q.z === o.z && q.by === 1 - who); if (m && !o.paid) { o.paid = m.paid = 1; if (r.lives >= r.max) G.stars += 3; ev('rbonus', i, Math.min(r.max, r.lives + 1)); } };
-H.rbonus = (i, l) => { const r = G.run, up = l > r.lives; r.lives = l; VIEW.sfx('duet'); VIEW.pop(up ? 'TOGETHER! +1 HEART' : 'TOGETHER! +3 STARS', 0, 3.4, -4, 'gold'); for (const p of G.p) VIEW.fx('star', p.x, p.ry + 1, 0); };
+H.rbonus = (i, l) => { if (G.goal) G.goal.duet++; const r = G.run, up = l > r.lives; r.lives = l; VIEW.sfx('duet'); VIEW.pop(up ? 'TOGETHER! +1 HEART' : 'TOGETHER! +3 STARS', 0, 3.4, -4, 'gold'); for (const p of G.p) VIEW.fx('star', p.x, p.ry + 1, 0); };
 H.rdone = (i, who) => { const o = G.run.ob[i]; if (!o) return; o.done = 1; o.dt = 0; VIEW.sfx(o.t === 'gap' ? 'draw' : 'plate'); const a = -(o.z - G.run.d), x = roadX(o.side, o.z) + (o.t === 'blob' ? o.lane * LW : 0); VIEW.fx(o.t === 'gap' ? 'ink' : 'rub', x, 1.2, a); if (o.t === 'wall') VIEW.pop('RUBBED OUT!', x, 3.5, a, 'cream'); if (o.t === 'gap') VIEW.pop('INK BRIDGE!', x, 2.5, a, 'cream'); };
 R.rstar = (who, i) => { const o = G.run.ob[i]; if (o && !o.sc) { o.sc = 1; G.stars++; } };
 export const snapRun = () => [Math.round(G.run.d * 100) / 100, G.run.lives, (bossOn() || { hp: 0 }).hp];

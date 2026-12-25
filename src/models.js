@@ -1,5 +1,6 @@
 // Nib, Smudge, the doodle enemies and the three bosses, all sculpted in code.
 import { THREE, C, Kit, g, Hose, meshOf, MAT, OUT, toon } from './gfx.js';
+import { HATS, COLS } from './wear.js';
 import { FOE2, EYES2, MOVES2, BOSS2, LIVE2 } from './models2.js';
 const lerp = (a, b, t) => a + (b - a) * t;
 const obj = () => new THREE.Object3D();
@@ -13,33 +14,45 @@ const look = (e, x, y, blink) => { e.pupil.position.x = e.w * 0.3 * x; e.pupil.p
 const smile = (r, col = C.ink, t = 0.022) => new Kit().add(g.tor(r, t, Math.PI * 0.8, 10, 5), col, 0, 0, 0, { rz: Math.PI * 1.1, noline: 1, g: 0 }).mesh({ line: false, shadow: false });
 const gloveG = () => { const k = new Kit(); k.add(g.sph(0.115), C.white, 0, 0, 0); for (const x of [-0.07, 0, 0.07]) k.add(g.sph(0.055, 8, 6), C.white, x, -0.02, 0.1); k.add(g.sph(0.05, 8, 6), C.white, 0.1, 0.03, 0.02); k.add(g.tor(0.075, 0.03, 7, 10, 5), C.white, 0, 0, -0.09); return k.geo(); };
 const shoeG = c => new Kit().add(g.sph(0.17, 12, 8), c, 0, 0.1, 0.09, { s: [0.85, 0.72, 1.35] }).add(g.sph(0.12, 10, 6), c, 0, 0.15, -0.05).add(g.box(0.3, 0.05, 0.5, 0.02), C.cream, 0, 0.025, 0.08).geo();
-let GL = null; const SH = {};
+const bodyGeo = (id, main, trim) => {
+  const k = new Kit(), ey = id ? 0.66 : 0.46, ez = id ? 0.3 : 0.31;
+  if (id === 0) {
+    k.add(g.lathe([[0, 0], [0.3, 0.02], [0.4, 0.14], [0.42, 0.34], [0.37, 0.56], [0.26, 0.78], [0.13, 0.98], [0.05, 1.12], [0, 1.18]], 18), main, 0, 0, 0, { s: [1, 1, 0.8], g: 0.3 });
+    k.add(g.cone(0.085, 0.24, 10), C.navy, 0, 1.12, 0, { s: [1, 1, 0.8] }); k.add(g.box(0.028, 0.34, 0.03, 0.01), C.ink, 0, 0.84, 0.2, { rx: -0.36, noline: 1 }); k.add(g.sph(0.045, 8, 6), C.ink, 0, 0.68, 0.265, { noline: 1 });
+    k.add(g.box(0.028, 0.42, 0.03, 0.01), C.ink, 0, 0.8, -0.22, { rx: 0.36, noline: 1 }); k.add(g.sph(0.05, 8, 6), C.ink, 0, 0.6, -0.285, { noline: 1 });
+    k.add(g.tor(0.385, 0.035, 7, 20, 6), trim, 0, 0.13, 0, { rx: Math.PI / 2, s: [1, 0.8, 1] });
+    k.add(g.sph(0.09, 8, 6), C.red, -0.1, 0.13, 0.35, { s: [1.2, 0.8, 0.5] }).add(g.sph(0.09, 8, 6), C.red, 0.1, 0.13, 0.35, { s: [1.2, 0.8, 0.5] }).add(g.sph(0.05, 8, 6), C.redD, 0, 0.13, 0.38);
+  } else {
+    k.add(g.box(0.84, 0.98, 0.58, 0.16), main, 0, 0.5, 0, { g: 0.24 }); k.add(g.box(0.6, 0.12, 0.4, 0.06), trim, 0.04, 0.985, 0, { rz: 0.1, g: 0 });
+    k.add(g.box(0.9, 0.36, 0.64, 0.05), C.cream, 0, 0.17, 0); k.add(g.box(0.915, 0.09, 0.655, 0.02), C.navy, 0, 0.24, 0, { noline: 1 }); k.add(g.box(0.915, 0.05, 0.655, 0.02), C.red, 0, 0.11, 0, { noline: 1 });
+  }
+  for (const s of [-1, 1]) k.add(g.sph(0.07, 8, 6), 0xf07a7a, s * (id ? 0.3 : 0.27), ey - 0.17, ez - (id ? 0.02 : 0.07), { s: [1, 0.65, 0.35], noline: 1, g: 0 });
+  return k.geo();
+};
+let GL = null; const SH = {}, BODY = {}, HAT = {};
+export const hatGeo = k => HAT[k] || (HAT[k] = (() => { const q = new Kit(); HATS[k].f(q); return q.geo(); })());
 
 export class Hero {
   constructor(id) {
-    this.id = id; const o = this.o = obj(), body = this.body = obj(), k = new Kit(); this.up = obj(); o.add(this.up); this.up.add(body); GL = GL || gloveG(); const sc = id ? C.blue : C.red; SH[sc] = SH[sc] || shoeG(sc);
-    if (id === 0) {
-      k.add(g.lathe([[0, 0], [0.3, 0.02], [0.4, 0.14], [0.42, 0.34], [0.37, 0.56], [0.26, 0.78], [0.13, 0.98], [0.05, 1.12], [0, 1.18]], 18), C.gold, 0, 0, 0, { s: [1, 1, 0.8], g: 0.3 });
-      k.add(g.cone(0.085, 0.24, 10), C.navy, 0, 1.12, 0, { s: [1, 1, 0.8] }); k.add(g.box(0.028, 0.34, 0.03, 0.01), C.ink, 0, 0.84, 0.2, { rx: -0.36, noline: 1 }); k.add(g.sph(0.045, 8, 6), C.ink, 0, 0.68, 0.265, { noline: 1 });
-      k.add(g.box(0.028, 0.42, 0.03, 0.01), C.ink, 0, 0.8, -0.22, { rx: 0.36, noline: 1 }); k.add(g.sph(0.05, 8, 6), C.ink, 0, 0.6, -0.285, { noline: 1 });
-      k.add(g.tor(0.385, 0.035, 7, 20, 6), C.goldD, 0, 0.13, 0, { rx: Math.PI / 2, s: [1, 0.8, 1] });
-      k.add(g.sph(0.09, 8, 6), C.red, -0.1, 0.13, 0.35, { s: [1.2, 0.8, 0.5] }).add(g.sph(0.09, 8, 6), C.red, 0.1, 0.13, 0.35, { s: [1.2, 0.8, 0.5] }).add(g.sph(0.05, 8, 6), C.redD, 0, 0.13, 0.38);
-    } else {
-      k.add(g.box(0.84, 0.98, 0.58, 0.16), C.pink, 0, 0.5, 0, { g: 0.24 }); k.add(g.box(0.6, 0.12, 0.4, 0.06), 0xf9b9c3, 0.04, 0.985, 0, { rz: 0.1, g: 0 });
-      k.add(g.box(0.9, 0.36, 0.64, 0.05), C.cream, 0, 0.17, 0); k.add(g.box(0.915, 0.09, 0.655, 0.02), C.navy, 0, 0.24, 0, { noline: 1 }); k.add(g.box(0.915, 0.05, 0.655, 0.02), C.red, 0, 0.11, 0, { noline: 1 });
-    }
-    const ey = id ? 0.66 : 0.46, ez = id ? 0.3 : 0.31; for (const s of [-1, 1]) k.add(g.sph(0.07, 8, 6), 0xf07a7a, s * (id ? 0.3 : 0.27), ey - 0.17, ez - (id ? 0.02 : 0.07), { s: [1, 0.65, 0.35], noline: 1, g: 0 });
-    this.main = k.mesh(); body.add(this.main); this.eyes = [-1, 1].map(s => { const e = eye(0.115, 0.165); e.position.set(s * 0.13, ey, ez); if (!id) e.rotation.x = -0.12; body.add(e); return e; });
+    this.id = id; const o = this.o = obj(), body = this.body = obj(); this.up = obj(); o.add(this.up); this.up.add(body); GL = GL || gloveG();
+    const ey = id ? 0.66 : 0.46, ez = id ? 0.3 : 0.31; this.eyes = [-1, 1].map(s => { const e = eye(0.115, 0.165); e.position.set(s * 0.13, ey, ez); if (!id) e.rotation.x = -0.12; body.add(e); return e; });
     this.mouth = smile(0.075, C.ink); this.mouth.position.set(0, ey - 0.16, ez + (id ? 0.015 : 0.04)); body.add(this.mouth);
-    this.hose = [0, 1, 2, 3].map(() => { const h = new Hose(0.045); this.up.add(h.mesh); return h; }); this.hand = [0, 1].map(() => { const m = meshOf(GL); this.up.add(m); return m; }); this.foot = [0, 1].map(() => { const m = meshOf(SH[sc]); this.up.add(m); return m; });
+    this.hose = [0, 1, 2, 3].map(() => { const h = new Hose(0.045); this.up.add(h.mesh); return h; }); this.hand = [0, 1].map(() => { const m = meshOf(GL); this.up.add(m); return m; });
     // wings and halo while waiting for a rescue
-    const w = new Kit(); for (const s of [-1, 1]) w.add(g.sph(0.24, 10, 8), C.white, s * 0.55, 0.75, -0.15, { s: [1.2, 0.7, 0.3], rz: s * 0.5 }); w.add(g.tor(0.24, 0.035, 7, 18, 6), C.gold, 0, 1.55, 0, { rx: Math.PI / 2 }); this.wings = w.mesh(); this.wings.visible = false; body.add(this.wings); this.sq = 0; this.wasG = true;
+    const w = new Kit(); for (const s of [-1, 1]) w.add(g.sph(0.24, 10, 8), C.white, s * 0.55, 0.75, -0.15, { s: [1.2, 0.7, 0.3], rz: s * 0.5 }); w.add(g.tor(0.24, 0.035, 7, 18, 6), C.gold, 0, 1.75, 0, { rx: Math.PI / 2 }); this.wings = w.mesh(); this.wings.visible = false; body.add(this.wings); this.sq = 0; this.wasG = true; this.dress({});
+  }
+  // l: { hat, col, trail }, whatever was picked in the wardrobe
+  dress(l = {}) {
+    const id = this.id, c = COLS[id][l.col] ? l.col : 0, hat = HATS[l.hat] ? l.hat : '', key = c + hat; this.trail = l.trail; if (key === this.worn) return; this.worn = key;
+    const [, main, trim, shoe] = COLS[id][c]; if (this.main) this.body.remove(this.main); if (this.foot) this.foot.forEach(m => this.up.remove(m)); if (this.hat) this.body.remove(this.hat); this.hat = null;
+    if (!BODY[id + '_' + c]) BODY[id + '_' + c] = bodyGeo(id, main, trim); SH[shoe] = SH[shoe] || shoeG(shoe); this.main = meshOf(BODY[id + '_' + c]); this.body.add(this.main); this.foot = [0, 1].map(() => { const m = meshOf(SH[shoe]); this.up.add(m); return m; });
+    if (hat) { const h = this.hat = meshOf(hatGeo(hat)), low = hat === 'phones'; h.position.set(0, id ? 0.98 : low ? 0.86 : 0.8, id ? 0 : 0.01); h.scale.setScalar(id ? 1.22 : 1.06); if (low) h.scale.set(id ? 1.34 : 0.86, id ? 1.3 : 1, 1); h.rotation.x = -0.08; if (!low) h.rotation.z = id ? 0.07 : -0.07; this.body.add(h); }
   }
   update(p, dt, o = {}) {
     const a = p.anim, id = this.id, sp = o.run ? 9 : Math.hypot(p.vx, p.vz), mv = p.onG && sp > 0.8, ph = a * (o.run ? 15 : 13), dn = p.down; this.o.rotation.y = p.face + (p.spin || 0);
     if (p.onG && !this.wasG) this.sq = 0.28; if (!p.onG && this.wasG) this.sq = -0.22; this.wasG = p.onG; this.sq *= Math.exp(-dt * 11);
     const st = p.onG ? 0 : Math.max(-0.14, Math.min(0.14, p.vy * 0.012)), sy = 1 - this.sq + st, bob = mv ? Math.abs(Math.sin(ph)) * 0.09 : Math.sin(a * 2.6 + id) * 0.025, B = this.body;
-    B.scale.set(1 / Math.sqrt(sy), sy, 1 / Math.sqrt(sy)); B.position.y = 0.33 + bob + (dn ? 0.1 + Math.sin(a * 3) * 0.1 : 0); B.rotation.x = p.dashT > 0 ? 0.55 : mv ? 0.13 : 0; B.rotation.z = mv ? Math.sin(ph) * 0.07 : Math.sin(a * 2.6) * 0.02; if (p.held > 0) B.rotation.z = Math.sin(a * 30) * 0.12;
+    B.scale.set(1 / Math.sqrt(sy), sy, 1 / Math.sqrt(sy)); B.position.y = 0.33 + bob + (dn ? 0.1 + Math.sin(a * 3) * 0.1 : 0); B.rotation.x = p.dashT > 0 ? 0.55 : mv ? 0.13 : 0; B.rotation.z = mv ? Math.sin(ph) * 0.07 : Math.sin(a * 2.6) * 0.02; if (p.held > 0) B.rotation.z = Math.sin(a * 30) * 0.12; if (o.big) B.scale.multiplyScalar(1.45);
     const ex = [0, 0], ez2 = [0, 0], ey = [0, 0]; for (const i of [0, 1]) { const s = i ? -1 : 1; if (mv) { ez2[i] = Math.sin(ph) * s * 0.36; ey[i] = Math.max(0, Math.cos(ph) * s) * 0.2; } else if (!p.onG || dn) { ez2[i] = s * 0.13 - 0.08; ey[i] = dn ? 0.18 + Math.sin(a * 4 + i) * 0.05 : 0.14 + (i ? 0.1 : 0); } ex[i] = s * 0.17; const f = this.foot[i]; f.position.set(ex[i], ey[i], ez2[i]); f.rotation.x = mv ? -ez2[i] * 0.9 : p.onG ? 0 : 0.4; this.hose[i].set(ex[i] * 0.8, 0.42 + bob, 0, ex[i], ey[i] + 0.14, ez2[i], ex[i] * 1.2, 0.28 + ey[i] * 0.6, ez2[i] * 0.5 + 0.1); }
     const sh = id ? 0.42 : 0.38, shy = (id ? 0.45 : 0.42) * sy + 0.33 + bob; for (const i of [0, 1]) {
       const s = i ? -1 : 1; let hx = s * (sh + 0.22), hy = shy - 0.12 + Math.sin(a * 3 + i) * 0.03, hz = mv ? -Math.sin(ph) * s * 0.36 : 0.05; if (!p.onG && !dn) { hy = shy + 0.42; hz = 0.1; hx = s * (sh + 0.26); } if (p.shootT > 0 && i === 0) { hx = 0.3; hy = shy + 0.1; hz = 0.68; } if (p.emoT > 0) { hy = shy + 0.62 + Math.sin(a * 14 + i) * 0.1; hx = s * (sh + 0.08); } if (dn) { hy = shy + 0.2; hz = 0.35; } if (p.hold) { hy = shy + 0.05; hz = 0.5; hx = s * 0.22; }
