@@ -250,7 +250,7 @@ function toys(p, q, d, hd, mine, his, x) { // find the wanted toys, then the tra
 }
 function page6(p, q, d, hd, s) {
   const x = s * 7, side = s * 2.4;
-  if (d < 40.4) { if (hd < 14) return [x, 16.6]; return d > hd + 1.7 ? null : [x, Math.min(43, hd + 1.7)]; }
+  if (d < 40.8) return [x, [16.6, 20.9, 26.3, 31.7, 37.1, 42.8].find(k => k > Math.min(d, hd) + 0.8) || 42.8]; // one stone at a time, side by side
   if (d < 60.4) { const m = s < 0 ? 'da' : 'db', o = s < 0 ? 'db' : 'da', e = id(m); if (hd < 40.6) return null; if (sig(m)) return sig(o) ? [x, 66] : [x, 57.6]; const [dx, dz] = dotAt(e, e.seq[e.prog]); return e.fired && e.stepOn === e.seq[e.prog] ? [e.x, -e.z + 3.6] : [dx, -dz]; }
   if (d < 81) return [side, sig('a6') ? 86 : 72]; if (d < 87.4 && hd < 82.6) return [side, 85];
   for (const [g, w, a, b2] of [['c1', 102.6, 0, 112], ['c2', 114.4, 0, 119.6], ['c3', 121.6, -3.4, 124.6], ['c4', 125.6, 3.4, 128.4], ['c5', 135.4, 0, 139.6], ['c6', 141.4, 0, 151]]) { if (d > (g === 'c3' || g === 'c4' ? w + 1 : w + 1.4)) continue; const e = id(g); return e.t === 'wall' ? e.on ? [side, w] : [side, b2] : e.on ? [a || side, b2] : [a && g === 'c4' ? -3.4 : side, w - (g === 'c4' ? 1 : 0)]; }

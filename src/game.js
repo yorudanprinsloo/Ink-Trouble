@@ -52,7 +52,7 @@ function addTotals() { const T = G.tot || (H.tot0(), G.tot); T.t += G.stageT; T.
 // ---------- Aiming ----------
 function aim(p, manual) {
   const fight = G.boss || G.rush || G.foes.some(f => f.ar !== undefined);
-  p.tgt = G.L && !fight ? elTargets(p) : G.boss && G.boss.fl ? elTargets(p) : null;
+  p.tgt = G.L && (!fight || G.L.holes || G.boss && G.boss.fl) ? elTargets(p) : null;
   const f = foeTarget(p, fight ? 28 : 11), b = bulTarget(p, 6);
   if (p.tgt && (manual || fight)) return p.tgt;
   if (G.foes.some(q => q.grab >= 0 && q.grab !== p.id)) return f;
