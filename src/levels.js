@@ -23,12 +23,37 @@ export function builder(world) {
     board: (x, d, y, of, who, kind) => add({ t: 'board', x, z: -d, y, of, who, kind: kind || 'keys' }),
     dial: (id, x, d, y) => add({ t: 'dial', id, x, z: -d, y, sig: id }),
     logic: (sig, inp) => add({ t: 'logic', sig, inp }),
+    // on while every input has been on for T seconds, such as both friends sitting in a toaster
+    hold: (sig, inp, T) => add({ t: 'hold', sig, inp, T }),
+    // the floor moves: v0 units a second, or v1 while its signal is on. Forward is plus.
+    belt: (x, d, w, l, top, v0, when, v1, o) => add({ t: 'belt', x, z: -(d + l / 2), w, l, top, h: 1, v0, v1: v1 ?? v0, when, ...o }),
+    // flames that go out while `off` is on, or that come and go by themselves (per, ph, duty)
+    fire: (x, d, w, l, top, off, o) => add({ t: 'fire', x, z: -(d + l / 2), w, l, top, off, ...o }),
+    steam: (x, d, top, h, when, o) => add({ t: 'steam', x, z: -d, top, h, when, r: 1.35, ...o }),
+    roll: (x, d0, d1, w, top, per, ph) => add({ t: 'roll', x, z: -(d0 + d1) / 2, d0, d1, w, top, per, ph: ph || 0 }),
+    bump: (x, d, top, r) => add({ t: 'bump', x, z: -d, top, r: r || 0.9 }),
+    // one shared pot: one friend knows what goes in next, the other knows who has to throw it
+    soup: (id, x, d, y, n) => add({ t: 'soup', id, x, z: -d, y, n, sig: id }),
+    bins: (x, d, top, who, of) => add({ t: 'bins', x, z: -d, top, who, of }),
+    // there only in the dark (dk) or only in the light
+    flip: (x, d, w, l, top, dk, o) => add({ t: 'flip', x, z: -(d + l / 2), w, l, top, h: 1.1, dk: !!dk, ...o }),
+    // a platform that copies how `who` walks around on their mat at px, pd
+    pup: (x0, x1, d0, d1, top, who, px, pd, o) => add({ t: 'pup', x: (x0 + x1) / 2, z: -d0, x0, x1, d0, d1, top, h: 0.6, w: 4, l: 4, who, px, pd, ps: 2.4, ...o }),
+    shelf: (id, x, d, top, who, rounds) => add({ t: 'shelf', id, x, z: -d, top, who, rounds, n: 5, sig: id }),
+    // waits for every stop on its way to be cleared
+    train: (id, x, d0, d1, top, w, l, spd, when, stops, foes) => add({ t: 'train', id, x, z: -d0, d0, d1, top, w, l, h: 1.4, spd, when, stops, foes: foes || [] }),
+    both: (sig, x, d, w, l, top) => add({ t: 'both', sig, x, z: -d, w, l, top }),
+    // there only while the friends are level with each other
+    tile: (x, d, w, l, top, o) => add({ t: 'tile', x, z: -(d + l / 2), w, l, top, h: 0.5, ...o }),
+    dots: (id, x, d, top, who, n) => add({ t: 'dots', id, x, z: -d, top, who, n, sig: id }),
+    chase: (d0, d1, sp, sig) => add({ t: 'chase', d0, d1, sp, sig, x: 0, z: -d0, top: 0 }),
+    page: (x, d, y) => add({ t: 'page', x, z: -d, y: y + 1, n: L.el.filter(e => e.t === 'page').length }),
     star: (x, d, y) => add({ t: 'star', x, z: -d, y: y + 1 }),
     foe: (k, x, d, top, w, l) => add({ t: 'foe', k, x, z: -d, top, w: w || 3, l: l || 3 }),
     arena: (d0, d1, w, top, sig, waves) => add({ t: 'arena', d0, d1, w, top, sig, waves }),
     exit: (x, d, top) => add({ t: 'exit', x, z: -d, top, r: 3 }),
     hint: (d0, d1, who, txt, until) => L.hints.push({ d0, d1, who, txt, until }),
-    cp: (d, top, nx, sx) => L.cps.push({ d, top, x: [nx ?? -7, sx ?? 7] }),
+    cp: (d, top, nx, sx, on) => L.cps.push({ d, top, x: [nx ?? -7, sx ?? 7], on }),
     split: (d0, d1) => L.split.push([d0, d1]),
     deco: (k, x, d, y, s, r, o) => add({ t: 'deco', k, x, z: -d, y: y || 0, s: s || 1, r: r || 0, ...o })
   };
@@ -186,13 +211,13 @@ function clockTower() {
   return L;
 }
 
-export const ADV = [inkDesk, musicRoom, clockTower];
+export const ADV = [inkDesk, musicRoom, clockTower]; // levels2.js adds the rest
 
 export function arenaLevel(world, boss) {
   const b = builder(world), L = b.L; L.arena = true; L.bossArena = !!boss;
-  b.box(0, -11, 32, 31, 0, { st: ['desk', 'stage', 'stone'][world], h: 2 }); b.cp(-4, 0, -2.5, 2.5);
+  b.box(0, -11, 32, 31, 0, { st: ['desk', 'stage', 'stone', 'tile', 'plank', 'sheet'][world], h: 2 }); b.cp(-4, 0, -2.5, 2.5);
   if (boss) { b.draw(-6, -5, 4.4, 4.4, 1.5, 7, { hid: 'flood' }); b.draw(6, -5, 4.4, 4.4, 1.5, 7, { hid: 'flood' }); }
-  const k = [['inkwell', 'pencils'], ['drum', 'horn'], ['bell', 'cog']][world];
+  const k = [['inkwell', 'pencils'], ['drum', 'horn'], ['bell', 'cog'], ['jar', 'teapot'], ['block', 'teddy'], ['ball', 'pencils']][world];
   b.deco(k[0], -14, 16, 0, 1.3); b.deco(k[1], 14, 15, 0, 1.3); b.deco(k[1], -14.5, -8, 0, 1); b.deco(k[0], 14.5, -8, 0, 1);
   L.bound = { x: 13.5, z0: boss ? -8.5 : -14, z1: 9 };
   return L;
@@ -210,19 +235,37 @@ export function prepare(L, seed) {
     if (e.t === 'gear') { e.on = true; e.mv = true; e.cyl = true; e.hw = e.r; e.bot = e.top - e.h; }
     if (e.t === 'orb') { e.on = true; e.mv = true; e.cyl = true; e.hw = e.r; e.bot = e.top - e.h; }
     if (e.t === 'keys') { e.w = 0; e.seq = []; let last = -1; for (let i = 0; i < e.n; i++) { let k; do k = Math.floor(rnd() * 4); while (k === last); e.seq.push(k); last = k; } e.prog = 0; e.stepOn = -1; }
+    if (e.t === 'belt') { e.on = true; e.bot = e.top - e.h; e.bv = e.v0; e.roll = 0; }
+    if (e.t === 'fire' || e.t === 'steam') e.k = 0;
+    if (e.t === 'flip') { e.on = !e.dk; e.bot = e.top - e.h; }
+    if (e.t === 'tile') { e.on = false; e.bot = e.top - e.h; }
+    if (e.t === 'pup' || e.t === 'train') { e.on = true; e.mv = true; e.bot = e.top - e.h; e.fi = 0; }
+    if (e.t === 'soup') { e.prog = 0; e.seq = []; let a = rnd() < 0.5 ? 0 : 1; for (let i = 0; i < e.n; i++) { if (i && (rnd() < 0.62 || e.seq.slice(-2).every(s => s[0] === a) && i > 1)) a = 1 - a; e.seq.push([a, Math.floor(rnd() * 4)]); } }
+    if (e.t === 'bins') e.stepOn = -1;
+    if (e.t === 'shelf') { // five different toys, and which one is wanted each round
+      const all = []; for (let c = 0; c < 4; c++) for (let s = 0; s < 3; s++) for (let h = 0; h < 3; h++) all.push([c, s, h]);
+      const a = all.splice(Math.floor(rnd() * all.length), 1)[0], like = all.filter(q => q.filter((v, i) => v === a[i]).length === 2); e.toys = [a];
+      while (e.toys.length < e.n) { const from = e.toys.length < 4 ? like : all, q = from.splice(Math.floor(rnd() * from.length), 1)[0]; if (!e.toys.includes(q)) e.toys.push(q); }
+      e.toys.sort((p, q) => p[0] * 9 + p[1] * 3 + p[2] - q[0] * 9 - q[1] * 3 - q[2]); for (let i = e.n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [e.toys[i], e.toys[j]] = [e.toys[j], e.toys[i]]; }
+      e.want = []; for (let i = 0, last = -1; i < e.rounds; i++) { let k; do k = Math.floor(rnd() * e.n); while (k === last); e.want.push(k); last = k; } e.rd = 0; e.stepOn = -1;
+    }
+    if (e.t === 'dots') { const c = [0, 1, 2, 3, 4, 5, 6, 7, 8]; e.seq = []; while (e.seq.length < e.n) e.seq.push(c.splice(Math.floor(rnd() * c.length), 1)[0]); e.prog = 0; e.stepOn = -1; e.dw = 0; }
+    if (e.t === 'chase') { e.v = e.d0 - 9; e.st = 0; }
     if (e.t === 'dial') { e.tgt = [2 + Math.floor(rnd() * 9), 2 + Math.floor(rnd() * 9)]; e.val = [0, 0]; e.tk = [0, 0]; e.ok = 0; }
   }
-  L.solid = L.el.filter(e => ['box', 'mov', 'draw', 'wall', 'gear', 'orb'].includes(e.t));
+  L.solid = L.el.filter(e => ['box', 'mov', 'draw', 'wall', 'gear', 'orb', 'belt', 'flip', 'pup', 'train', 'tile'].includes(e.t));
   L.stars = L.el.filter(e => e.t === 'star').length;
   L.cps.sort((a, b) => a.d - b.d);
-  L.end = Math.max(...L.el.filter(e => e.t !== 'deco').map(e => -e.z));
+  L.end = Math.max(...L.el.filter(e => e.t !== 'deco' && e.z !== undefined).map(e => -e.z));
   L.floorY = z => { let t = 0; for (const c of L.cps) if (-z >= c.d - 1) t = c.top; return t; };
   L.clampP = p => {
     if (L.bound) { p.x = clamp(p.x, -L.bound.x, L.bound.x); p.z = clamp(p.z, L.bound.z0, L.bound.z1); return; }
     p.x = clamp(p.x, -15, 15); p.z = Math.min(p.z, 7.4);
     for (const [a, b] of L.split) if (-p.z > a && -p.z < b) p.x = p.id ? Math.max(1.2, p.x) : Math.min(-1.2, p.x);
   };
-  L.respawn = p => { const c = L.cps[p.cp] || L.cps[0]; Object.assign(p, { x: c.x[p.id], y: c.top + 1.5, z: -c.d, vx: 0, vy: 0, vz: 0, fly: false, inv: 1.2, held: 0, face: Math.PI, dashT: 0, onG: false, gid: -1, padOk: true }); };
+  L.respawn = p => { const c = L.cps[p.cp] || L.cps[0], ride = c.on && L.el[L.id[c.on]]; Object.assign(p, { x: c.x[p.id], y: c.top + 1.5, z: ride ? ride.cz : -c.d, vx: 0, vy: 0, vz: 0, fly: false, inv: 1.2, held: 0, face: Math.PI, dashT: 0, onG: false, gid: -1, padOk: true }); };
 }
 export const keyX = (e, k) => e.x + (k - 1.5) * 1.95;
+export const toyX = (e, k) => e.x + (k - (e.n - 1) / 2) * 1.6;
+export const dotAt = (e, c) => [e.x + (c % 3 - 1) * 2.3, e.z + (1 - Math.floor(c / 3)) * 2.3];
 export const near = (p, e, r) => hyp(p.x - e.x, p.z - e.z) < r;

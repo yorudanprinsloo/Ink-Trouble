@@ -3,6 +3,7 @@ import { THREE, C, U, Kit, g, meshOf, MAT, OUT, flashMat, makeSky, inkSea, paint
 import { G, NETX, VIEW, clamp, lerp, hyp, groundAt, HITS, NIB } from './core.js';
 import { Hero, FoeView, BossView } from './models.js';
 import { LevelView, RunView, PAL, deco, slab, badge, sprite } from './world.js';
+import { BUL2 } from './world2.js';
 import { BOSSES, BZ } from './boss.js';
 import { bossOn, lookAt, roadX } from './run.js';
 import { LOCAL } from './game.js';
@@ -55,7 +56,7 @@ function bulMesh(b) {
   const k = b.k, id = k + (b.pink ? 1 : 0) + (b.dbl ? 'd' : ''); if (!BG[id]) { const q = new Kit(), c = b.pink ? C.pink : C.navy2;
     if (k === 'blot') q.add(g.sph(1, 12, 9), C.navy2).add(g.sph(0.25, 6, 5), C.white, -0.4, 0.5, 0.6, { noline: 1 }); else if (k === 'drop') q.add(g.sph(1, 10, 8), c).add(g.cone(0.85, 1.7, 10), c, 0, 0, -0.95, { rx: -Math.PI / 2 }).add(g.sph(0.25, 6, 5), C.white, -0.35, 0.5, 0.5, { noline: 1 });
     else if (k === 'note') { const c2 = b.pink ? C.pink : C.ink; q.add(g.sph(1, 10, 8), c2, 0, 0, 0, { s: [1.15, 0.85, 0.9] }).add(g.cyl(0.14, 0.14, 2.6, 6), c2, 0.95, 1.3, 0).add(g.box(1, 0.5, 0.2, 0.1), c2, 1.35, 2.4, 0, { rz: -0.5 }); } else if (k === 'record') q.add(g.cyl(1, 1, 0.22, 24), C.ink, 0, 0, 0, { rz: Math.PI / 2 }).add(g.cyl(0.36, 0.36, 0.27, 14), C.red, 0, 0, 0, { rz: Math.PI / 2 }).add(g.tor(0.7, 0.03, 7, 20, 4), 0x6b6478, 0.12, 0, 0, { ry: Math.PI / 2, noline: 1 }).add(g.tor(0.7, 0.03, 7, 20, 4), 0x6b6478, -0.12, 0, 0, { ry: Math.PI / 2, noline: 1 });
-    else if (k === 'gear') q.add(g.cog(1.1, 0.5, 9), b.pink ? C.pink : C.brass, 0, 0, 0); else if (k === 'bar') { const L = 15; q.add(g.box(0.34, 0.36, L, 0.12), C.goldD, 0, 0.36, b.dbl ? 0 : L / 2, b.dbl ? { s: [1, 1, 2] } : {}); for (const s of b.dbl ? [-1, 1] : [1]) for (const d of [4, 8, 12]) q.add(g.cyl(0.3, 0.3, 0.5, 10), C.gold, 0, 0.36, s * d); q.add(g.cyl(0.8, 0.9, 0.9, 18), C.red, 0, 0.45, 0); } else if (k === 'pend') q.add(g.sph(1.5, 18, 12), C.gold, 0, 1.4, 0, { s: [1, 1, 0.5] }).add(g.star(0.9, 0.2), C.goldD, 0, 1.4, 0.75).add(g.cyl(0.14, 0.14, 16, 8), C.goldD, 0, 10, 0); else if (k === 'ring') q.add(g.tor(1, 0.06, 7, 48, 6), C.gold, 0, 0, 0, { rx: Math.PI / 2 }); BG[id] = q.geo(); }
+    else if (k === 'gear') q.add(g.cog(1.1, 0.5, 9), b.pink ? C.pink : C.brass, 0, 0, 0); else if (k === 'bar') { const L = 15; q.add(g.box(0.34, 0.36, L, 0.12), C.goldD, 0, 0.36, b.dbl ? 0 : L / 2, b.dbl ? { s: [1, 1, 2] } : {}); for (const s of b.dbl ? [-1, 1] : [1]) for (const d of [4, 8, 12]) q.add(g.cyl(0.3, 0.3, 0.5, 10), C.gold, 0, 0.36, s * d); q.add(g.cyl(0.8, 0.9, 0.9, 18), C.red, 0, 0.45, 0); } else if (k === 'pend') q.add(g.sph(1.5, 18, 12), C.gold, 0, 1.4, 0, { s: [1, 1, 0.5] }).add(g.star(0.9, 0.2), C.goldD, 0, 1.4, 0.75).add(g.cyl(0.14, 0.14, 16, 8), C.goldD, 0, 10, 0); else if (k === 'ring') q.add(g.tor(1, 0.06, 7, 48, 6), C.gold, 0, 0, 0, { rx: Math.PI / 2 }); else if (BUL2[k]) BUL2[k](q, b); BG[id] = q.geo(); }
   const m = meshOf(BG[id], { recv: false, shadow: !['ring'].includes(k) }); if (b.r) m.scale.setScalar(b.r * (k === 'drop' || k === 'note' ? 1.05 : 1)); V.scene.add(m); return m;
 }
 const mine = () => NETX.role === 'local' ? LOCAL.active : NETX.me;

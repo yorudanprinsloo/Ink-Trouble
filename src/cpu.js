@@ -3,14 +3,14 @@
 // out its next move from that each time it has its feet on the ground. It keeps no script, so
 // it copes when you wander off, fall in, or swap friends halfway.
 import { G, NETX, VIEW, req, clamp, hyp, groundAt, NIB, SMUDGE } from './core.js';
-import { keyX } from './levels.js';
+import { keyX, toyX, dotAt } from './levels.js';
 import { bossOn, LW } from './run.js';
 
-const M = { id: -1, ep: -1 }; // what the partner remembers between steps
+const MEM = [{ id: -1, ep: -1 }, { id: -1, ep: -1 }]; let M = MEM[0]; // what each computer player remembers between steps
 function reset(p) { Object.assign(M, { id: p.id, ep: G.epoch, t: 0, x: 0, z: 0, goal: null, best: -1e9, stuck: 0, rode: false }); }
 
 export function bot(p, dt) {
-  const q = G.p[1 - p.id]; if (G.st !== 'play') return { x: 0, z: 0, j: true };
+  M = MEM[p.id]; const q = G.p[1 - p.id]; if (G.st !== 'play') return { x: 0, z: 0, j: true };
   if (M.id !== p.id || M.ep !== G.epoch) reset(p);
   if (G.kind === 'run') return botRun(p, dt);
   if (G.kind === 'adv') return botAdv(p, q, dt);
@@ -167,7 +167,46 @@ const NEXT = [
     if (d < 178.6) { const s = stones(p, d, [161.6, 167.4, 173.2]); return s === undefined ? [7, 182] : s || (d < 160 ? [7, 158.7] : null); }
     if (!sig('z1')) return [7, 182];
     return sig('fin') ? [0, 207] : [8, 197];
+  }],
+  // --- the kitchen
+  [(p, q, d, hd) => {
+    if (d < 43.5) return [-6.2, 45.5];
+    if (d < 51.6) return gasOff('g1') ? [-7, 60] : [-7, 50];
+    if (d < 64.4) return d < 57.2 || hd < 60.4 ? [-7, 60] : gasOff('g3') ? [-7, 73] : [-7, 63];
+    if (d < 74.9) return d < 70.2 || hd < 73.4 ? [-7, 73] : [-7, 77.2];
+    if (d < 82.5 && p.y < 7) { const w = id('ck'); return p.y > 1.2 || !w.on && w.rem > 2.6 ? [-7, 80] : [-7, 77.2]; }
+    if (d < 90 && q.y < 5 && hd < 83) return [-5.5, 85]; // stay near, to ink the pipe again
+    if (d < 100 && !sig('soup')) return p.y < 6.5 ? [-7, 86] : cook(p);
+    if (d < 107.4) return beltOn('c1') ? [-7, 128] : [-7, 105.6];
+    if (d < 130 && hd < 124.4) return [-7, 128];
+    if (d < 140.2) return id('wk').on ? [-7, 138] : [-7, 147];
+    if (d < 160) return [-6, 165];
+    if (d < 186) return [-4, 190];
+    return p.y < 14 ? [-4, 190] : [0, 213];
+  }, (p, q, d, hd) => {
+    if (d < 43.5) return [6.2, 45.5];
+    if (d < 54.6) return hd < 57.4 ? [7, 48] : gasOff('g2') ? [7, 63.5] : [7, 53.2];
+    if (d < 67.4) return d < 60.2 || hd < 70.4 ? [7, 63.5] : gasOff('g4') ? [7, 76] : [7, 66.3];
+    if (d < 73.4) return [7, 76];
+    if (d < 82.5 && p.y < 7) return p.y > 1.2 || inked(id('pi')) ? [7, 80] : [7, 76];
+    if (d < 90 && q.y < 5 && hd < 83) return [5.5, 85];
+    if (d < 100 && !sig('soup')) return p.y < 6.5 ? [7, 86] : cook(p);
+    if (d < 107.4) return hd < 124.4 ? [7, 105] : beltOn('c2') ? [7, 128] : [7, 106.6];
+    if (d < 138.2) return inked(id('bk')) || d > 137.6 ? [7, 146] : [7, 136];
+    if (d < 160) return [6, 165];
+    if (d < 186) return [4, 190];
+    return p.y < 14 ? [4, 190] : [0, 213];
   }]];
+const gasOff = s => sig(s) && G.L.el.every(e => e.t !== 'fire' || e.off !== s || e.k < 0.3), beltOn = s => sig(s) && G.L.el.every(e => e.t !== 'belt' || e.when !== s || e.bv > 3);
+function cook(p) { // my turn at the pot, or stand back
+  const s = id('soup'), e = G.L.el.find(o => o.t === 'bins' && o.who === p.id), n = s.seq[s.prog], mine = n && n[0] === p.id, back = e.z + 2, x = keyX(e, mine ? n[1] : 1.5);
+  if (!mine || e.stepOn >= 0 || Math.abs(p.x - x) > 0.4) return [p.z < back - 0.4 ? p.x : x, -back]; return [x, -e.z];
+}
+// Jump anything rolling this way
+function hop(p, inp) {
+  for (const e of G.L.el) if (e.t === 'roll' && e.pk > 0.5 && Math.abs(p.x - e.x) < e.w / 2 + 0.3 && Math.abs(p.y - e.top) < 1.4) { const v = (e.d1 - e.d0) / e.per, a = p.z - e.pz; if (a > -0.3 && a < (v - p.vz) * 0.24 + 0.5) inp.jp = true; }
+  return inp;
+}
 function gears(p, d) { const e = G.L.el[p.gid], g = G.L.el.filter(o => o.t === 'gear'), k = e && e.t === 'gear' ? g.indexOf(e) : -1; return k === 2 || d > 33 ? [p.id ? 4 : -4, 37] : [g[k + 1].x, -g[k + 1].z]; }
 
 // Walk there: jump gaps and steps, wait for metronomes, never overshoot.
@@ -194,13 +233,13 @@ function botAdv(p, q, dt) {
     return walk(p, [p.id ? 5 : -5, a.d0 + 4], inp);
   }
   if (q.down && !split(p) && !split(q) && Math.abs(hd - d) < 14 && Math.abs(q.y - p.y) < 3) return walk(p, [q.x, hd], inp);
-  if (p.onG || !M.goal || p.vy < -18) {
+  if (p.onG || !M.goal || p.vy < -18 || G.time - (p.lift || -9) < 0.1) {
     let g = NEXT[L.world][p.id](p, q, d, hd);
     // don't race off without my friend
     const on = L.el[p.gid]; if (g && g[1] > d && d > hd + 24 && on && on.t === 'box') g = null;
     M.goal = g;
   } else if (L.world === 1 && p.y > 9 && d < 158 && d > 150 || L.world === 1 && d < 14 && p.y > 3) M.goal = NEXT[1][p.id](p, q, d, hd); // riding a drum up
-  return M.goal ? walk(p, M.goal, inp) : inp;
+  return hop(p, M.goal ? walk(p, M.goal, inp) : inp);
 }
 
 // ---------- What the partner tells you: clues that sit on their side ----------

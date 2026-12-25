@@ -1,5 +1,6 @@
 // Nib, Smudge, the doodle enemies and the three bosses, all sculpted in code.
 import { THREE, C, Kit, g, Hose, meshOf, MAT, OUT, toon } from './gfx.js';
+import { FOE2, EYES2, MOVES2 } from './models2.js';
 const lerp = (a, b, t) => a + (b - a) * t;
 const obj = () => new THREE.Object3D();
 const EYE = {};
@@ -61,12 +62,13 @@ function foeGeo(k) {
   if (k === 'clip') { a.add(g.tube([[-0.3, 0.3, 0], [-0.3, 1.5, 0], [0, 1.78, 0], [0.3, 1.5, 0], [0.3, 0.2, 0], [0.05, 0, 0], [-0.15, 0.25, 0], [-0.15, 1.25, 0], [0.02, 1.45, 0], [0.16, 1.25, 0], [0.16, 0.55, 0]], 0.065, 60), C.teal, 0, 0.1, 0); a.add(g.box(0.8, 0.09, 0.09, 0.03), C.teal, 0, 1.0, 0.1); }
   if (k === 'horn') { a.add(g.box(0.8, 0.45, 0.7, 0.08), C.wood, 0, 0.23, 0); a.add(g.lathe([[0.06, 0], [0.1, 0.4], [0.22, 0.7], [0.5, 0.95], [0.72, 1.02], [0.5, 1.05], [0.22, 0.88], [0, 0.65]], 12), C.gold, 0, 0.5, -0.15, { rx: 0.75 }); a.add(g.cyl(0.32, 0.32, 0.05, 14), C.ink, 0, 0.48, 0.1); }
   if (k === 'shield') { a.add(g.sph(0.85, 16, 12), C.redD, 0, 1.05, 0, { s: [1, 1.1, 0.85], g: 0.4 }); a.add(g.cyl(0.5, 0.65, 0.35, 12), C.ink, 0, 2.05, 0); a.add(g.cyl(0.85, 0.85, 0.07, 14), C.ink, 0, 1.9, 0); a.add(g.cyl(0.52, 0.62, 0.1, 12), C.gold, 0, 1.98, 0, { noline: 1 }); leg(-0.35, 0, C.ink, 0.35); leg(0.35, 0, C.ink, 0.35); }
+  if (FOE2[k]) FOE2[k](a, leg);
   return FG[k] = a.geo();
 }
 const shieldG = () => FG.shp || (FG.shp = new Kit().add(g.box(1.7, 1.5, 0.16, 0.1), C.greyL, 0, 0, 0).add(g.box(1.5, 0.05, 0.18, 0.01), C.greyD, 0, 0.3, 0, { rz: 0.5, noline: 1 }).add(g.box(1.5, 0.05, 0.18, 0.01), C.greyD, 0, 0, 0, { rz: 0.5, noline: 1 }).add(g.box(1.5, 0.05, 0.18, 0.01), C.greyD, 0, -0.3, 0, { rz: 0.5, noline: 1 }).geo());
 export class FoeView {
   constructor(k) {
-    this.k = k; const o = this.o = obj(); this.b = obj(); o.add(this.b); this.m = meshOf(foeGeo(k)); this.b.add(this.m); const E = { sketch: [0.17, 0.85, 0.42, 0.14, 0.2], crab: [0.2, 0.92, 0.32, 0.13, 0.17], plane: [0.16, 0.44, 0.15, 0.12, 0.15], bomb: [0.25, 0.8, 0.68, 0.18, 0.25], clip: [0.16, 1.22, 0.12, 0.15, 0.2], horn: [0.18, 0.28, 0.36, 0.12, 0.15], shield: [0.27, 1.25, 0.68, 0.18, 0.25] }[k];
+    this.k = k; const o = this.o = obj(); this.b = obj(); o.add(this.b); this.two = k === 'ghost' || k === 'twin'; this.m = meshOf(foeGeo(this.two ? k + '0' : k)); this.b.add(this.m); if (this.two) { this.m2 = meshOf(foeGeo(k + '1')); this.b.add(this.m2); } const E = { sketch: [0.17, 0.85, 0.42, 0.14, 0.2], crab: [0.2, 0.92, 0.32, 0.13, 0.17], plane: [0.16, 0.44, 0.15, 0.12, 0.15], bomb: [0.25, 0.8, 0.68, 0.18, 0.25], clip: [0.16, 1.22, 0.12, 0.15, 0.2], horn: [0.18, 0.28, 0.36, 0.12, 0.15], shield: [0.27, 1.25, 0.68, 0.18, 0.25], ...EYES2 }[k];
     this.eyes = [-1, 1].map(s => { const e = eye(E[3], E[4]); e.position.set(s * E[0], E[1], E[2]); this.b.add(e); return e; }); const br = new Kit(); for (const s of [-1, 1]) br.add(g.box(E[3] * 2.3, 0.05, 0.06, 0.02), C.ink, s * E[0], E[1] + E[4] * 1.15, E[2] + 0.06, { rz: s * 0.38, noline: 1 }); this.b.add(br.mesh({ line: false, shadow: false }));
     if (k === 'shield') { this.sh = meshOf(shieldG()); this.sh.position.set(0, 0.85, 1.05); this.b.add(this.sh); }
   }
@@ -74,6 +76,7 @@ export class FoeView {
     const o = this.o, b = this.b, k = this.k; o.position.set(f.x, f.y, f.z); o.rotation.y = f.face; let s = f.st === 'in' ? Math.min(1, (this.t = (this.t || 0) + dt) * 1.3) : 1; const w = t * 9 + (f.sd || f.id);
     b.position.y = 0; b.rotation.set(0, 0, 0); let sy = 1;
     if (k === 'sketch') { b.rotation.z = Math.sin(w) * 0.16; b.position.y = Math.abs(Math.sin(w)) * 0.12; } if (k === 'crab') { b.rotation.z = Math.sin(w * 1.5) * 0.09; } if (k === 'plane') { b.rotation.z = Math.sin(w * 0.5) * 0.3; b.rotation.x = f.st === 'dive' ? 0.5 : f.st === 'aim' ? -0.3 + Math.sin(t * 50) * 0.08 : 0; } if (k === 'bomb') { sy = 1 + Math.sin(w * 0.8) * 0.07; if (f.y > f.y0 + 0.1) sy = 1.15; } if (k === 'clip') { b.rotation.z = Math.sin(w) * 0.2; b.rotation.y = f.grab >= 0 ? w : 0; } if (k === 'horn') sy = 1 + Math.sin(w * 1.3) * 0.05; if (k === 'shield') { b.rotation.z = Math.sin(w * 0.6) * 0.08; this.sh.visible = f.sh > 0; }
+    if (MOVES2[k]) sy = MOVES2[k](b, f, w); if (this.two) { this.m.visible = f.v === 0; this.m2.visible = f.v !== 0; }
     b.scale.set(s / Math.sqrt(sy), s * sy, s / Math.sqrt(sy)); if (f.fl > 0) b.scale.multiplyScalar(1.12); this.eyes.forEach(e => look(e, 0, -0.2, (t + f.id) % 2.7 < 0.09));
   }
 }
