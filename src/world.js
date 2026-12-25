@@ -1,5 +1,5 @@
 // Builds what a level looks like: platforms, decorations, moving pieces and the run's road.
-import { THREE, C, Kit, g, LITE, PAGE, meshOf, MAT, OUT, toon, paint, sym, SYM } from './gfx.js';
+import { THREE, C, Kit, g, LITE, PAGE, meshOf, paint, sym, SYM } from './gfx.js';
 import { keyX } from './levels.js';
 import { G, NETX, VIEW, rng } from './core.js';
 import { SLAB, DECO, DOOR, BOARD, MAKE } from './world2.js';
@@ -55,7 +55,7 @@ export class LevelView {
   constructor(L) {
     this.L = L; const o = this.o = obj(), w = L.world; PAGE.on = w === 5; this.dyn = []; this.fx = (...a) => VIEW.fx(...a);
     // weld the fixed parts together in chunks along the path, so far ones can be skipped
-    const kits = {}; const kk = z => kits[Math.floor(z / 45)] || (kits[Math.floor(z / 45)] = new Kit()), bd = {};
+    const kits = {}; const kk = z => kits[Math.floor(z / 45)] || (kits[Math.floor(z / 45)] = new Kit());
     for (const e of L.el) { if (e.t === 'box') slab(kk(e.z), e.st, e.x, e.top, e.z, e.w, e.h, e.l, e.i, e.c); if (e.t === 'deco') { if (e.k === 'cog') { const k = new Kit(); deco(k, 'cog', 0, 0, 0, e.s, 0); const m = k.mesh(); m.position.set(e.x, e.y, e.z); m.rotation.y = Math.abs(e.x) > 5 ? -Math.sign(e.x) * 0.9 : 0; o.add(m); this.dyn.push(t => { m.rotation.z = t * 0.25 * (e.i % 2 ? 1 : -1); }); } else deco(kk(e.z), e.k, e.x, e.y, e.z, e.s, e.r, e.c ?? e.i); } }
     // distant clutter, in simpler shapes
     LITE.on = true;

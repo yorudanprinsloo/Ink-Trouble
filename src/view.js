@@ -1,6 +1,6 @@
 // Puts the game state on screen in 3D: scene, camera, effects.
-import { THREE, C, U, Kit, g, meshOf, MAT, OUT, flashMat, makeSky, inkSea, paint, toon } from './gfx.js';
-import { G, NETX, VIEW, clamp, lerp, hyp, groundAt, HITS, NIB } from './core.js';
+import { THREE, C, U, Kit, g, meshOf, MAT, OUT, flashMat, makeSky, inkSea } from './gfx.js';
+import { G, NETX, VIEW, clamp, lerp, hyp, groundAt } from './core.js';
 import { Hero, FoeView, BossView, big } from './models.js';
 import { LevelView, PAL, deco, slab, badge, sprite } from './world.js';
 import { RunView } from './runview.js';
@@ -14,7 +14,7 @@ import { LOCAL } from './game.js';
 import { SFX } from './audio.js';
 
 export const V = { ren: null, scene: null, cam: null, shake: 0, q: 0, ms: 16, look: 0, pops: [], hub: null, near: 0, wiping: false };
-let rubs = [], hubY = 0, fv, pv = null, hub = 0, hearts = [], rings = [], tr = [0, 0], cups = null, grab = [], sky, sea, sun, hemi, heroes, lv, rv, bv, foes = new Map(), buls = new Map(), epoch = -1, focus = new THREE.Vector3(), cpos = new THREE.Vector3(0, 8, 12), snap = true, blob = [], ret, tagS, marks, parts, shotsI, padM = [], pudM = [], flood, menuG, tags = [], T = 0;
+let rubs = [], hubY = 0, fv, pv = null, hub = 0, hearts = [], rings = [], tr = [0, 0], cups = null, grab = [], sky, sea, sun, hemi, heroes, lv, rv, bv, foes = new Map(), buls = new Map(), epoch = -1, focus = new THREE.Vector3(), cpos = new THREE.Vector3(0, 8, 12), snap = true, blob = [], ret, marks, parts, shotsI, padM = [], pudM = [], flood, menuG, tags = [], T = 0;
 const obj = () => new THREE.Object3D(), D = new THREE.Object3D(), col = new THREE.Color();
 export function initView(cv) {
   const r = V.ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping;

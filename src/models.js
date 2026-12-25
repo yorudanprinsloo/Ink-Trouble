@@ -1,5 +1,5 @@
 // Nib, Smudge, the doodle enemies and the three bosses, all sculpted in code.
-import { THREE, C, Kit, g, Hose, meshOf, MAT, OUT, toon } from './gfx.js';
+import { THREE, C, Kit, g, Hose, meshOf, MAT, toon } from './gfx.js';
 import { HATS, COLS } from './wear.js';
 import { FOE2, EYES2, MOVES2, BOSS2, LIVE2 } from './models2.js';
 const lerp = (a, b, t) => a + (b - a) * t;

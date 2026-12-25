@@ -1,5 +1,5 @@
 // The boss fights. Rules run on the host. The three later bosses are in boss2.js.
-import { G, H, R, HITS, NETX, VIEW, ev, req, clamp, approach, hyp, sfx, fx, pop, hurtMe, gainSup, maxHp, DIFF, NIB, SMUDGE } from './core.js';
+import { G, H, R, HITS, NETX, VIEW, ev, req, clamp, approach, sfx, fx, pop, hurtMe, gainSup, maxHp, DIFF, NIB, SMUDGE } from './core.js';
 import { shoot, lobAt } from './bullets.js';
 import { spawnFoe } from './foes.js';
 import { BARON, JACK, BLANK, stepStrips } from './boss2.js';

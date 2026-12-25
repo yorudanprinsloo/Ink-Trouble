@@ -1,6 +1,6 @@
 // The three co-op puzzle levels, plus the arenas. Two paths run side by side: Nib's on the
 // left, Smudge's on the right. d is distance walked forward; the world's z is -d.
-import { clamp, hyp, G, NIB, SMUDGE, rng } from './core.js';
+import { clamp, hyp, NIB, SMUDGE, rng } from './core.js';
 
 export function builder(world) {
   const L = { world, el: [], hints: [], cps: [], split: [], areas: [], id: {} };

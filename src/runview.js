@@ -1,6 +1,6 @@
 // The road of an escape. It is built piece by piece just ahead of the runners, so it can go on for ever.
 import { THREE, C, Kit, g, LITE, PAGE, meshOf, toon } from './gfx.js';
-import { G, rng, clamp } from './core.js';
+import { rng, clamp } from './core.js';
 import { LW, roadX, splitAt, laneX, worldAt, STARY } from './run.js';
 import { slab, deco, STAR } from './world.js';
 const obj = () => new THREE.Object3D(), HW = 3.6, LEN = 60;

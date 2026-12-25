@@ -1,6 +1,6 @@
 // Escape runs: a three-lane sprint with the world's boss right behind you. The road splits
 // in places, and then what you grab on your side opens the gates on your partner's side.
-import { G, H, R, HITS, VIEW, ev, req, ctl, clamp, approach, rng, sfx, pop, perk, runHp, lostHeart, DIFF, NIB, SMUDGE, NETX } from './core.js';
+import { G, H, R, VIEW, ev, req, ctl, clamp, approach, rng, perk, runHp, lostHeart, DIFF, NIB, SMUDGE, NETX } from './core.js';
 
 // Rows are three lanes. B crate (dodge), R hurdle (jump), P pink blob (dodge, or Smudge rubs
 // it out), * star, ^ high star, . nothing. WALL = Smudge rubs, GAP = Nib bridges, BOSS = he

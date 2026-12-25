@@ -1,17 +1,15 @@
 // Looks for the kitchen, the attic and the blank page: floors, props, doors, and the pieces that
 // levels2.js uses. world.js asks here for anything it does not know itself.
-import { THREE, C, Kit, g, meshOf, paint, sym, toon, ghostMat } from './gfx.js';
+import { THREE, C, Kit, g, meshOf, paint, ghostMat } from './gfx.js';
 import { keyX, toyX, dotAt } from './levels.js';
 import { G, NETX } from './core.js';
-import { on } from './adv.js';
 import { seen, badge, sprite } from './world.js';
 import { CUPX, CUPZ, SPOTZ } from './boss2.js';
 
-const MINT = 0x9fd3c0, MINTD = 0x2f6f70, CHROME = 0xc3ccd2, STEEL = 0x3b4252, PLUM = 0x6a4a7c, PLUMD = 0x3e2a52, SUN = 0xf6c945, MOON = 0x5a63b8;
+const MINT = 0x9fd3c0, MINTD = 0x2f6f70, CHROME = 0xc3ccd2, STEEL = 0x3b4252, PLUMD = 0x3e2a52, SUN = 0xf6c945, MOON = 0x5a63b8;
 export const FOOD = ['#d8432f', '#ee8a2c', '#5a9fd4', '#c9a06a'], FOODN = ['tomato', 'carrot', 'fish', 'mushroom'];
 export const TOYC = [0xd8432f, 0x3f78c4, 0x4e9a55, 0xf0b13c], TOYCN = ['red', 'blue', 'green', 'yellow'], TOYSN = ['ball', 'block', 'cone'], TOYHN = ['no hat', 'a crown', 'a top hat'];
 const glow = new THREE.MeshBasicMaterial({ vertexColors: true });
-const mat = m => { m.userData.keep = 1; return m; };
 g.ext = (key, pts, d, bev = 0.05) => { const s = new THREE.Shape(); pts.forEach((p, i) => s[i ? 'lineTo' : 'moveTo'](p[0], p[1])); const e = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: bev > 0, bevelSize: bev, bevelThickness: bev, bevelSegments: 1 }); e.translate(0, 0, -d / 2); return e; };
 
 // ---------- Floors ----------

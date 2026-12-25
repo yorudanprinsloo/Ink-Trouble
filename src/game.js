@@ -1,5 +1,5 @@
 // Stage flow and the 60-a-second step.
-import { LOCAL, G, H, R, NETX, VIEW, ev, req, ctl, isHost, movePlayer, stepPads, stepShots, fireAt, hostRevive, resetPlayers, DIFF, HITS, clamp, hyp, NIB, SMUDGE, SPD, solids, perk } from './core.js';
+import { LOCAL, G, H, R, NETX, VIEW, ev, ctl, isHost, movePlayer, stepPads, stepShots, fireAt, hostRevive, resetPlayers, DIFF, HITS, clamp, hyp, NIB, perk } from './core.js';
 import { loadAdv, loadArena, stepEls, hostAdv, elTargets, snapAdv, applyAdv } from './adv.js';
 import { hostFoes, foeTouch, foeTarget, clientFoes, snapFoes, applyFoes } from './foes.js';
 import { stepBul, bulTouch, bulTarget } from './bullets.js';
@@ -7,7 +7,7 @@ import { startBoss, hostBoss, cosBoss, bossTarget, floodTouch, snapBoss, applyBo
 import { startRush, hostRush, rushTravel, rushBoss, snapRush, applyRush, saveRush, resumeRush } from './rush.js';
 import { loadParty, stepParty, hostParty, snapParty, applyParty, saveParty, resumeParty } from './party.js';
 import { stageInfo } from './modes.js';
-import { loadRun, grow, stepRun, snapRun, applyRun, bossOn, LW } from './run.js';
+import { loadRun, grow, stepRun, snapRun, applyRun } from './run.js';
 import { loadFly, stepFly, packFly, snapFly, applyFly, saveFly, resumeFly } from './fly.js';
 import { STAGES, STORY } from './story.js';
 
@@ -26,7 +26,7 @@ const told = () => { if (G.story.id === 'end') ev('finish'); else startStage(G.s
 H.line = n => { G.story.line = n; onState.fn('line'); };
 H.stage = o => {
   G.last = ['stage', { ...o }]; G.snapT = -1; // G.last is what a partner who rejoins gets sent
-  G.mode = o.mode; G.stage = o.i; G.kind = o.kind; G.seed = o.seed; G.diff = o.diff; G.world = o.w; G.epoch = Math.max(G.epoch + 1, o.ep); G.hostEpoch = o.ep; G.paused = false;
+  G.mode = o.mode; G.stage = o.i; G.day = o.day; G.kind = o.kind; G.seed = o.seed; G.diff = o.diff; G.world = o.w; G.epoch = Math.max(G.epoch + 1, o.ep); G.hostEpoch = o.ep; G.paused = false;
   G.boss = G.run = G.rush = G.fly = G.party = null; G.perk = o.perk || [{}, {}]; G.mut = o.mut || {}; G.kills = 0; G.beaten = -1; G.goal = { rev: 0, duet: 0, stomp: 0, supers: 0, five: 0 }; G.foes = []; G.bul = []; G.puds = []; G.shots = []; G.pads = []; G.sup = o.sup !== undefined ? o.sup : G.mode === 'bossrush' && o.i !== 2 ? G.sup : 0; G.supP = [-9, -9]; G.falls = [0, 0]; G.hits = [0, 0]; G.stageT = 0; G.stars = 0; G.time = 0; G.banner = null; G.story = null; G.ready = [false, false];
   resetPlayers();
   if (o.kind === 'adv') loadAdv(o.w, o.seed); else if (o.kind === 'run') loadRun(o.w, o.endless ? o.seed : undefined); else if (o.kind === 'fly') loadFly(); else if (o.kind === 'party') { G.cup = o.cup || null; loadParty(o.g, o.cup, o.seed); } else { loadArena(o.w, o.kind === 'boss' || !!(o.carry && o.carry.boss), o.seed); if (o.kind === 'boss') startBoss(o.w); else startRush(o.carry); }
@@ -35,7 +35,7 @@ H.stage = o => {
 H.clear = () => { if (G.st !== 'play' && G.st !== 'ko') return; addTotals(); if (G.L && G.L.holes) for (const e of G.L.el) if (e.strip !== undefined) { e.on = true; e.rem = 999; e.warn = 0; } setSt('win'); VIEW.sfx('fanfare'); };
 H.lose = () => { if (G.st !== 'play') return; setSt('lose'); VIEW.sfx('lose'); };
 H.go = () => setSt('play');
-H.finish = () => setSt('end');
+H.finish = () => { G.ready = [false, false]; setSt('end'); };
 H.menu = () => { G.kind = ''; G.L = null; G.run = G.fly = G.party = null; G.mut = {}; G.perk = [{}, {}]; G.boss = null; G.rush = null; setSt('lobby'); };
 H.pause = v => { G.paused = !!v; onState.fn('pause'); };
 R.pause = (who, v) => ev('pause', v);

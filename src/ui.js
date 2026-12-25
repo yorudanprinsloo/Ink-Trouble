@@ -1,10 +1,10 @@
 // Menus, on-screen buttons and touch controls. Plain page elements on top of the 3D view.
-import { G, NETX, VIEW, DIFF, NAMES, req, R, H, ev, clamp, hyp, maxHp } from './core.js';
+import { G, NETX, VIEW, NAMES, req, H, clamp, maxHp } from './core.js';
 import { NET } from './net.js';
-import { LOCAL, onState, startStage } from './game.js';
+import { LOCAL, onState } from './game.js';
 import { STAGES, STORY, WORLDS } from './story.js';
 import { BOSSES } from './boss.js';
-import { bossOn, RUNS, worldAt } from './run.js';
+import { bossOn, worldAt } from './run.js';
 import { GAMES } from './party.js';
 import { CARDS, PER } from './rush.js';
 import { TWISTS } from './modes.js';
@@ -14,7 +14,7 @@ import { AU, SFX, MUS } from './audio.js';
 import { V, project } from './view.js';
 import { SHEETS, initScreen, syncScreen, autoFull } from './screen.js';
 import { save, RANKS, rankOf, settle, fresh, gotPage, PAGES, pageGot } from './save.js';
-import { HUB, HUBHTML, CPIC, initHub, openHub, drawHub, sendLooks, pictures, stepPictures, mmss, nice } from './hub.js';
+import { HUB, HUBHTML, CPIC, initHub, openHub, sendLooks, pictures, stepPictures, mmss, nice } from './hub.js';
 
 const $ = id => document.getElementById(id), root = $('ui');
 export const mine = () => NETX.role === 'local' ? LOCAL.active : NETX.me;

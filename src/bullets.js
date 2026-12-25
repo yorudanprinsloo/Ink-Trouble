@@ -1,6 +1,6 @@
 // Enemy bullets. The host announces each one once, then both phones move it by the same
 // formula, and each phone checks hits only for its own player.
-import { G, H, R, HITS, VIEW, ev, req, hyp, clamp, hurtMe, gainSup, SMUDGE } from './core.js';
+import { G, H, R, HITS, VIEW, ev, req, hyp, hurtMe, gainSup, SMUDGE } from './core.js';
 const r2 = v => Math.round(v * 100) / 100;
 export function shoot(b) { b.id = G.nid++; for (const k in b) if (typeof b[k] === 'number') b[k] = r2(b[k]); ev('bul', b); }
 // Throw something high that lands at a marked spot after T seconds.

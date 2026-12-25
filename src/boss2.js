@@ -1,10 +1,8 @@
 // The Baron, Jolly Jack and The Blank. boss.js runs them; this file says what they do.
-import { G, H, R, NETX, LOCAL, VIEW, ev, clamp, hyp, sfx, fx, pop, hurtMe, NIB, SMUDGE, NAMES } from './core.js';
+import { G, H, NETX, LOCAL, VIEW, ev, clamp, hyp, sfx, hurtMe, NAMES } from './core.js';
 import { shoot, lobAt } from './bullets.js';
-import { spawnFoe } from './foes.js';
 import { BOSSES, BZ, at, rand, tgt, ring, minions, dazed } from './boss.js';
 
-const drops = (b, n, a0, gap, sp, o = {}) => { for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * gap; shoot({ k: 'drop', pink: i % 2, x: b.x, y: 0.9, z: BZ + 2.8, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, r: 0.38, life: 4, ...o }); } };
 const aim = (b, p) => Math.atan2(p.x + p.vx * 0.3 - b.x, p.z - BZ);
 export const CUPX = [-7.5, 0, 7.5], CUPZ = -3.5, SPOTZ = 0.2; // the three cups, and where to stand to pick one
 export const BARON = { key: 'baron', name: 'BARON VON BOIL', sub: 'the kettle who boils over', hp: 390, plate: 9, bare: 5.5, tune: 'boss4', core: [0, 2.9, 3.3], w: 3.4,

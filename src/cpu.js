@@ -12,7 +12,7 @@ import { botCards } from './rush.js';
 import { CUPX, SPOTZ } from './boss2.js';
 
 const MEM = [{ id: -1, ep: -1 }, { id: -1, ep: -1 }]; let M = MEM[0]; // what each computer player remembers between steps
-function reset(p) { Object.assign(M, { id: p.id, ep: G.epoch, t: 0, x: 0, z: 0, goal: null, best: -1e9, stuck: 0, rode: false }); }
+function reset(p) { Object.assign(M, { id: p.id, ep: G.epoch, t: 0, x: 0, z: 0, goal: null, best: -1e9, stuck: 0, rode: false, ab: false }); }
 
 export function bot(p, dt) {
   M = MEM[p.id]; const q = G.p[1 - p.id]; if (G.st !== 'play') return { x: 0, z: 0, j: true };
@@ -52,6 +52,8 @@ function botFight(p, q, dt, zc, hw) {
   }
   for (const u of G.puds) { const dx = p.x - u.x, dz = p.z - u.z, d = hyp(dx, dz); if (d < 2) { ax += dx * 1.2; az += dz * 1.2; } }
   for (const f of G.foes) { const dx = p.x - f.x, dz = p.z - f.z, d = hyp(dx, dz); if (d < 3 && f.grab !== q.id) { ax += dx / (d + 0.1) * 1.4; az += dz / (d + 0.1) * 1.4; } }
+  if (hyp(p.x - (M.ax ?? 99), p.z - M.az) > 2.5) { M.ax = p.x; M.az = p.z; M.at = 0; } else M.at += dt; // penned in a corner by doodles only my friend can hurt: jump out and run to them
+  if (G.foes.length && !sp && M.at > 3) { to(q.x, q.z); ax = az = 0; inp.jp = inp.sk = true; if (M.at > 4) M.at = 0; }
   if (G.L.holes && M.lo !== undefined) { if (p.x < M.lo && ax < 0 || p.x > M.hi && ax > 0) ax = 0; }
   if (sp && (sp.k === 'boil' || sp.k === 'cups')) { ax *= 0.4; az *= 0.4; } inp.x = gx + ax * 1.6; inp.z = gz + az * 1.6; return inp;
 }
@@ -158,7 +160,7 @@ const NEXT = [
     if (d < 36.5) return sig('k1') ? [7, 39.5] : [7, 33.6];
     if (d < 46 && !sig('k2')) return tune(p, 'k2');
     if (d < 53 && hd < 64) return spin('r1', q, 64) || [7, 45.8];
-    if (d < 64) return ride(p, 7);
+    if (d < 64) return hd < 60 ? [7, 46.5] : ride(p, 7);
     if (d < 100) { const s = stones(p, d, [78, 84.5, 91], { 91: [93, () => !id('w2').on] }); return s === undefined ? [7, 106] : s || (d < 77 ? [7, 74.6] : null); }
     if (d < 124) return [7, 131];
     if (d < 137 && !sig('k4')) return tune(p, 'k4');
@@ -242,10 +244,10 @@ const NEXT = [
 // Step on the light switch until it is as my partner needs it (1 dark, 0 light), then stand clear
 function flick(p, want, x, d) { return !!G.sig.dark === !!want || hyp(p.x - x, p.z + d) < 1.4 ? [x, d - 2.4] : [x, d]; }
 function ferry(p, e, wait, end) { // ride the stage my partner is steering
-  if (p.gid === e.i) return -e.cz > e.d1 - 0.5 ? [e.x, end] : [e.cx, -e.cz]; return -e.cz < e.d0 + 0.4 && Math.abs(e.cx - e.x) < 2.6 ? [e.cx, -e.cz] : [e.x, wait];
+  if (p.gid === e.i) return -e.cz > e.d1 - 0.5 ? [e.x, end] : [e.cx, -e.cz]; return -e.cz < e.d0 + 1.2 && Math.abs(e.cx - e.x) < 2.6 ? [e.cx, -e.cz] : [e.x, wait];
 }
-function pilot(p, q, e, route) { // walk on the mat so that my partner's stage goes round the springs
-  const on = q.gid === e.i || !q.onG && Math.abs(q.z - e.cz) < 2 && Math.abs(q.x - e.cx) < 2; M.leg = on ? M.leg || 0 : 0; let w = [e.x, e.d0]; if (on) { while (M.leg < route.length - 1 && hyp(e.cx - route[M.leg][0], -e.cz - route[M.leg][1]) < 0.7) M.leg++; w = route[M.leg]; }
+function pilot(p, q, e, route) { // walk on the mat so that my partner's stage goes round the springs. Hold it still until they have landed
+  if (q.gid === e.i || Math.abs(q.y - e.top) < 0.1 && Math.abs(q.x - e.cx) < e.hw + 0.3 && Math.abs(q.z - e.cz) < e.hd + 0.3) M.ab = true; else if (q.onG || q.y < e.top - 1) M.ab = false; const on = M.ab; M.leg = on ? M.leg || 0 : 0; let w = [e.x, e.d0]; if (on) { while (M.leg < route.length - 1 && hyp(e.cx - route[M.leg][0], -e.cz - route[M.leg][1]) < 0.7) M.leg++; w = route[M.leg]; }
   return [e.px + ((w[0] - e.x0) / (e.x1 - e.x0) * 2 - 1) * e.ps, e.pd + ((w[1] - e.d0) / (e.d1 - e.d0) * 2 - 1) * e.ps];
 }
 function toys(p, q, d, hd, mine, his, x) { // find the wanted toys, then the train, then out
@@ -291,9 +293,9 @@ function botAdv(p, q, dt) {
   if (p.fly) return inp;
   // my friend is well past me and I can't follow: catch up at their checkpoint
   if (d > M.best + 0.5 || q.cp <= p.cp || hd < d + 10) { M.best = d; M.stuck = 0; } else if ((M.stuck += dt) > 14) { p.cp = q.cp; L.respawn(p); VIEW.fx('star', p.x, p.y + 1, p.z); VIEW.pop('WAIT FOR ME!', p.x, p.y + 2, p.z, 'cream'); M.best = -1e9; M.stuck = 0; M.goal = null; return inp; }
-  const a = L.arenas.find(o => !o.done && d > o.d0 - 1 && d < o.d1 + 1);
+  const a = L.arenas.find(o => !o.done && !sig(o.sig) && d > o.d0 - 1 && d < o.d1 + 1);
   if (a) {
-    if (a.wave >= 0) return botFight(p, q, dt, -(a.d0 + a.d1) / 2 - 1, a.w / 2 - 2);
+    if (a.wave >= 0 || G.foes.some(f => f.ar !== undefined)) return botFight(p, q, dt, -(a.d0 + a.d1) / 2 - 1, a.w / 2 - 2);
     return walk(p, [p.id ? 5 : -5, a.d0 + 4], inp);
   }
   const tr = L.el[p.gid]; if (tr && tr.t === 'train' && tr.v > 0.5 && tr.v < tr.d1 - tr.d0 - 0.2 && G.foes.length) { // fighting on the train: keep off the edges

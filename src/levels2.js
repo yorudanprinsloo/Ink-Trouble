@@ -56,8 +56,8 @@ export function attic() {
   b.cp(2, 0, -2, 2); b.box(0, -8, 24, 20.4, 0, { st: 'plank' }); b.foe('mouse', 5, 7, 0, 5, 4); b.foe('soldier', -5, 8, 0, 5, 3);
   b.hint(-9, 11, -1, 'Tin soldiers are for NIB. Clockwork mice are for SMUDGE, and they are quick!');
   // --- 1. the light switch: sun blocks are there in the light, moon blocks in the dark
-  b.split(12.4, 113); const sun = [], moon = [];
-  for (const [x, dk, a, who] of [[-7, 0, sun, NIB], [7, 1, moon, SMUDGE]]) {
+  b.split(12.4, 113);
+  for (const [x, dk, who] of [[-7, 0, NIB], [7, 1, SMUDGE]]) {
     b.box(x, 12.4, 6, 9.6, 0, { st: 'rug' }); b.flip(x, 22, 4.6, 8, 0, dk);
     b.box(x, 30, 6, 8, 0, { st: 'block', c: dk ? 1 : 3 }); b.plate(x, 33, 0, 'dark', who, false, { tog: 1 }); b.flip(x, 38, 4.4, 3.4, 0, dk); b.flip(x, 42.6, 4.4, 3.4, 0, dk);
     b.box(x, 46, 6, 8, 0, { st: 'block', c: dk ? 0 : 2 }); b.plate(x, 49, 0, 'dark', who, false, { tog: 1 }); const s = Math.sign(x); b.flip(x + s * 1.3, 54, 3, 2.4, 0, dk); b.flip(x - s * 1.2, 57, 3, 2.4, 0, dk); b.flip(x + s * 1.1, 60, 3, 2.4, 0, dk);

@@ -1,7 +1,7 @@
 // Two-phone play. One phone hosts and runs the rules. Each phone moves its own character.
 // Joins with a 4-letter room code over PeerJS (WebRTC). ?net=bc links two tabs for testing.
-import { G, H, R, NETX, VIEW, ev } from './core.js';
-import { resumeInfo, snap, applySnap, packMe, unpackThem, onState } from './game.js';
+import { G, H, R, NETX, ev } from './core.js';
+import { resumeInfo, snap, applySnap, packMe, unpackThem } from './game.js';
 const LETTERS = 'ACDEFHJKMNPRTUVWXY', PREFIX = 'inktrouble-v4-';
 const bcMode = typeof location !== 'undefined' && /net=bc/.test(location.search);
 export const NET = {

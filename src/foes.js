@@ -1,5 +1,5 @@
 // Doodle enemies. The host thinks for them; each phone checks if they touch its own player.
-import { G, H, R, HITS, VIEW, ev, req, ctl, clamp, approach, hyp, hurtMe, gainSup, perk, sfx, fx, pop, NIB, SMUDGE, DIFF } from './core.js';
+import { G, H, R, HITS, VIEW, ev, req, clamp, approach, hyp, hurtMe, gainSup, perk, sfx, fx, pop, NIB, SMUDGE, DIFF } from './core.js';
 import { shoot, lobAt } from './bullets.js';
 
 // who: which friend can hurt it (-1 both). Shield doodles need Smudge first, then Nib.

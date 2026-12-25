@@ -1,6 +1,6 @@
 // Party games: Nib against Smudge. The host keeps score, each phone moves its own player, and
 // both work out moving things (the clock hand, the crumbling floor) from the shared clock.
-import { G, H, R, NETX, SKILL, VIEW, ev, req, ctl, clamp, hyp, sfx, rng, hurtMe, NIB, SMUDGE } from './core.js';
+import { G, H, R, NETX, SKILL, VIEW, ev, req, ctl, clamp, hyp, sfx, rng, NIB, SMUDGE } from './core.js';
 import { builder, prepare } from './levels.js';
 import { lobAt } from './bullets.js';
 
@@ -113,8 +113,8 @@ H.pcrack = (i, t) => { const e = G.L && G.L.el[i]; if (e && e.cr === undefined) 
 // ---------- The other phone ----------
 export const snapParty = () => { const P = G.party, k = P.pk; return [P.st, r2(P.T), k ? [r2(k.x), r2(k.z), r2(k.vx), r2(k.vz)] : 0]; };
 export function applyParty(a) { const P = G.party; if (!P) return; if (Math.abs(P.T - a[1]) > 0.4) P.T = a[1]; if (a[2] && P.pk) { const k = P.pk; [k.nx, k.nz, k.vx, k.vz] = a[2]; } }
-export const saveParty = () => { const P = G.party; return { st: P.st, t: P.t, T: P.T, sc: P.sc, rd: P.rd, cell: P.cell, who: P.who, el: G.time - (P.t0 ?? G.time), pot: P.pot, cr: G.L.el.filter(e => e.cr !== undefined).map(e => [e.i, e.cr]), extra: P.extra }; };
-export function resumeParty(o) { const P = G.party; Object.assign(P, { st: o.st, t: o.t, T: o.T, sc: o.sc, rd: o.rd, cell: o.cell, who: o.who, pot: o.pot, extra: o.extra, dirty: 1, t0: G.time - o.el }); o.cr.forEach(([i, t]) => { G.L.el[i].cr = t; }); }
+export const saveParty = () => { const P = G.party; return { st: P.st, t: P.t, T: P.T, sc: P.sc, rd: P.rd, cell: P.cell, who: P.who, el: G.time - (P.t0 ?? G.time), pot: P.pot, it: P.it, cr: G.L.el.filter(e => e.cr !== undefined).map(e => [e.i, e.cr]), extra: P.extra }; };
+export function resumeParty(o) { const P = G.party; Object.assign(P, { st: o.st, t: o.t, T: o.T, sc: o.sc, rd: o.rd, cell: o.cell, who: o.who, pot: o.pot, it: o.it || [], extra: o.extra, dirty: 1, t0: G.time - o.el }); o.cr.forEach(([i, t]) => { G.L.el[i].cr = t; }); }
 
 // ---------- The computer as an opponent ----------
 export function botParty(p, dt) {

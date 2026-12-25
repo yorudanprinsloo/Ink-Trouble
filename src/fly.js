@@ -1,7 +1,7 @@
 // The flying chapter: two toy planes, wing to wing, through the rafters of the attic.
 // Works like an escape (shared hearts, each phone flies its own plane), but you can go anywhere
 // on the screen. x and y are where a plane is; everything else comes closer on z.
-import { G, H, R, VIEW, NETX, ev, req, ctl, clamp, hyp, sfx, pop, perk, DIFF, NIB, SMUDGE } from './core.js';
+import { G, H, R, VIEW, NETX, ev, req, ctl, clamp, hyp, perk, DIFF, NIB, runHp, lostHeart } from './core.js';
 
 export const FX = 8.4, FY0 = 1, FY1 = 8.6, ROLL = 0.5, HOLE = 2.2, BIGZ = -17;
 const MIDY = 4.6;
@@ -39,7 +39,7 @@ export function course() {
   return { ob, end: z };
 }
 export function loadFly() {
-  G.L = null; const c = course(), n = DIFF[G.diff].run;
+  G.L = null; const c = course(), n = runHp();
   G.fly = { ob: c.ob, end: c.end, go: 0, d: 0, sp: 14, t: 0, i0: 0, lives: n, max: n, close: 0, toys: 0, toyN: c.ob.filter(o => o.t === 'toy').length, boss: null, bul: [], shots: [] };
   G.p.forEach((p, i) => { Object.assign(p, { rx: i ? 3 : -3, ry: MIDY, fvx: 0, fvy: 0, cd: 0, dashT: 0, x: i ? 3 : -3, y: MIDY, z: 0, rd: 1, wantR: 0 }); });
 }
@@ -139,7 +139,7 @@ H.fp = (who, n) => { const b = G.fly && G.fly.boss; if (!b) return; b.hp[who] = 
 H.fbig = (on, hp) => { const b = G.fly && G.fly.boss; if (!b) return; b.miss = 0; if (on) { b.big = BIGZ; G.p.forEach(p => { p.cd = 0; }); H.banner('GIANT MARBLE!', 2.2); H.fsay('Roll together when it is close!'); VIEW.sfx('tele'); } else { b.big = null; b.hp = [hp, hp]; VIEW.pop('TOO SLOW! AGAIN!', 0, 6, -5, 'red'); } };
 R.froll = who => { ev('fspin', who); };
 H.fspin = who => { const p = G.p[who]; if (G.fly) p.rollT = G.fly.t; if (!ctl(who)) { p.dashT = ROLL; p.rd = Math.abs(p.fvx) > 1 ? Math.sign(p.fvx) : who ? 1 : -1; } };
-H.fback = () => { const F = G.fly, b = F && F.boss; if (!b) return; b.big = null; b.out = 0.01; F.bul = []; const [x, y, z] = jackAt(b); VIEW.sfx('ko'); VIEW.shake(1); VIEW.fx('boom', 0, 4, -8); VIEW.pop(b.last ? 'STRIKE! BYE BYE, JACK!' : 'RIGHT BACK AT HIM!', 0, 6, -6, 'gold'); if (F.lives < F.max) F.lives++; };
+H.fback = () => { const F = G.fly, b = F && F.boss; if (!b) return; b.big = null; b.out = 0.01; F.bul = []; VIEW.sfx('ko'); VIEW.shake(1); VIEW.fx('boom', 0, 4, -8); VIEW.pop(b.last ? 'STRIKE! BYE BYE, JACK!' : 'RIGHT BACK AT HIM!', 0, 6, -6, 'gold'); if (F.lives < F.max) F.lives++; };
 H.fbye = () => { if (G.fly) G.fly.boss = null; };
 
 // ---------- The other phone ----------
