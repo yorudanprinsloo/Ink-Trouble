@@ -12,6 +12,13 @@ Both phones need internet. If one phone drops out, the game pauses and that play
 ## How to play solo
 Tap **PLAY SOLO** and pick Nib or Smudge. The computer plays the other one in every chapter, Doodle Rush and Boss Rush. It solves its half of the puzzles, holds buttons for you and reads out the clues on its side. In puzzle levels, **SWAP** trades places with it.
 
+## Full screen
+Tap **FULL SCREEN** on the title screen or in the pause menu. Android phones also do it by themselves when you choose a game.
+
+- **iPhone:** Safari has no full screen for web pages. Swipe up once on the title screen and Safari folds its bars away. A tap on the top edge brings them back.
+- **iPad:** full screen works, but dragging a finger down can close it.
+- **Best on both:** tap Share, then Add to Home Screen, and open the game from its icon. It opens with no bars. It keeps its own progress, separate from Safari.
+
 ## Controls
 Drag on the left side to move. The buttons on the right are JUMP, INK or RUB, a special move (Nib's SPLOT bouncy pad, Smudge's DASH) and, in boss fights, SUPER, which needs both players to press it. In the escapes, slide left and right to change lanes.
 
@@ -24,13 +31,14 @@ Drag on the left side to move. The buttons on the right are JUMP, INK or RUB, a 
 - **Three difficulties:** Chill, Classic and Brutal.
 
 ## Code
-- `src/`: the game. `core`, `levels`, `adv`, `foes`, `bullets`, `boss`, `run`, `cpu` and `game` are the rules and have no graphics in them. `cpu` is the computer partner. `gfx`, `models`, `world` and `view` draw it with three.js. `net.js` links the two phones over WebRTC.
+- `src/`: the game. `core`, `levels`, `adv`, `foes`, `bullets`, `boss`, `run`, `cpu` and `game` are the rules and have no graphics in them. `cpu` is the computer partner. `gfx`, `models`, `world` and `view` draw it with three.js. `net.js` links the two phones over WebRTC. `screen.js` handles full screen.
 - `game.js`: the built game. Run `npm install` and then `./build.sh` after changing anything in `src/`.
 - `peerjs.min.js`: PeerJS 1.5.5 (MIT). three.js is MIT. The fonts in `fonts/` are Ranchers and Josefin Sans (SIL Open Font License).
-- `android/`: a WebView wrapper. Copy `index.html`, `style.css`, `game.js`, `peerjs.min.js`, `icon.png` and `fonts/` into `android/assets/`, then run `android/build.sh`. The signing key is not in the repo.
+- `android/`: a WebView wrapper. Copy `index.html`, `manifest.webmanifest`, `style.css`, `game.js`, `peerjs.min.js`, `icon.png` and `fonts/` into `android/assets/`, then run `android/build.sh`. The signing key is not in the repo.
 
 ## Tests
 - `node tests/puzzles.mjs` plays the three puzzle levels from start to finish with two scripted players.
 - `node tests/solo.mjs` plays the puzzle levels with the computer partner, as each friend.
 - `node tests/two-phones.cjs [first] [last] [lag ms]` plays the story in two linked browser tabs. It needs Playwright, and the folder served on port 8123.
 - `node tests/reconnect.cjs` checks dropping out and rejoining between two tabs. It has the same needs.
+- `node tests/fullscreen.cjs` checks the full screen button as an iPhone, an iPad, an Android phone and a computer see it. It has the same needs. It runs in Chromium, so Safari's own bars are played by the test.

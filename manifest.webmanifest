@@ -1,0 +1,12 @@
+{
+  "name": "Nib & Smudge in Ink Trouble",
+  "short_name": "Ink Trouble",
+  "description": "A co-op cartoon adventure for two phones, or solo with a computer partner.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1c1822",
+  "theme_color": "#1c1822",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}
