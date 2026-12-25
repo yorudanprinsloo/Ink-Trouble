@@ -25,7 +25,7 @@ export function initView(cv) {
   cv.addEventListener('webglcontextlost', e => e.preventDefault());
 }
 const DPR = [2, 1.5, 1.15, 0.85];
-export function resize() { const w = innerWidth, h = innerHeight; V.ren.setPixelRatio(Math.min(devicePixelRatio || 1, DPR[V.q])); V.ren.setSize(w, h, false); V.cam.aspect = w / h; V.cam.fov = w / h < 1.5 ? 58 : 47; V.cam.updateProjectionMatrix(); }
+export function resize() { const w = V.w = innerWidth, h = V.h = innerHeight; V.ren.setPixelRatio(Math.min(devicePixelRatio || 1, DPR[V.q])); V.ren.setSize(w, h, false); V.cam.aspect = w / h; V.cam.fov = w / h < 1.5 ? 58 : 47; V.cam.updateProjectionMatrix(); }
 function quality(ms) { V.ms += (ms - V.ms) * 0.03; V.n = (V.n || 0) + 1; if (V.n > 90 && V.ms > 24 && V.q < 3 && !V.lock) { V.q++; V.n = 0; V.ms = 16; if (V.q >= 2) sun.castShadow = false; resize(); } }
 
 class Parts { // little cartoon bits: ink, crumbs, dust, stars
@@ -60,6 +60,7 @@ function bulMesh(b) {
 }
 const mine = () => NETX.role === 'local' ? LOCAL.active : NETX.me;
 export function draw(dt, ms, ui) {
+  if (innerWidth !== V.w || innerHeight !== V.h) resize(); // Safari's bars come and go without always saying so
   T += dt; U.time.value = T; quality(ms); if (epoch !== G.epoch || (!G.kind) !== (!lv && !rv)) { if (G.kind || lv || rv || epoch === -1) build(); epoch = G.epoch; }
   const menu = !G.kind; menuG.visible = menu; const st = G.st; U.bend.value.set(0, 0); V.look = 0; flood.visible = false; sea.material.uniforms.off.value.set(0, 0);
   const me = G.p[mine()], ot = G.p[1 - mine()]; for (const r of ret) r.visible = false;

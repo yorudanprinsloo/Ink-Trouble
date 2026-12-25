@@ -68,3 +68,18 @@ table{border-collapse:collapse;margin:.3em auto .9em}td,th{padding:.22em .8em;te
 @media (prefers-reduced-motion:reduce){.phone,#ba.hot,#bu.hot{animation:none}}
 #done .card{min-width:calc(var(--u)*36)}#done table{margin-left:0}#done:not(.dim){justify-content:flex-end;padding-right:calc(var(--r) + 3vw)}#done .rank{top:.1em;right:.35em}#done h2{padding-right:2.4em}
 #lobby .card{position:relative}#l-quit{position:absolute;right:calc(var(--u)*1.4);top:calc(var(--u)*1.1)}#l-t{padding-right:4em}#l-p{padding-right:5em}
+/* Full screen. On iPhone, .tall lets the page be longer than the screen and .swipe lets a finger scroll it, which makes Safari fold its bars away. Without .swipe it holds still. */
+#tall{display:none}
+html.tall,html.tall body{height:auto;overflow:visible}html.tall{--t:max(18px,env(safe-area-inset-top))}
+html.tall #tall{display:block;position:relative;height:12000px;pointer-events:none}html.tall button{touch-action:none}
+html.swipe,html.swipe body,html.swipe #tall,html.swipe button{touch-action:pan-y;overscroll-behavior:auto}html.swipe #tall{pointer-events:auto}
+#t-fs{position:absolute;right:var(--r);top:var(--t)}
+.fsi{width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:.4em;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}ol .fsi{margin:0 .1em}
+.up .fsi,.big{animation:up 1.1s infinite}@keyframes up{0%{transform:translateY(22%)}45%,60%{transform:translateY(-12%)}100%{transform:translateY(22%)}}
+.veil>.scr:not(#swipe):not(#home),.veil>#toast{visibility:hidden}#swipe{background:rgba(28,18,28,.74)}
+#title:not([hidden])~#toast{bottom:calc(var(--b) + var(--u)*7.5)}
+.sw{text-align:center;color:var(--paper);font-size:calc(var(--u)*1.7)}.sw h2{font-size:calc(var(--u)*6);color:var(--gold)}.sw p{margin:.4em auto .9em;max-width:44ch}
+.big{width:calc(var(--u)*8);height:calc(var(--u)*8);fill:none;stroke:var(--gold);stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}
+#home ol{margin:.5em 0 .8em;padding-left:1.5em;line-height:1.5}#home li::marker{font-family:Ranchers,Georgia,serif;font-weight:400;color:var(--red)}
+.now{justify-content:flex-start;flex-wrap:nowrap}.now button{flex:none}
+@media (prefers-reduced-motion:reduce){.up .fsi,.big{animation:none}}
