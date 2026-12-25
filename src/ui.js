@@ -81,7 +81,7 @@ function introText() {
   return [b ? 'BOSS FIGHT' : WORLDS[w], st.name, how];
 }
 onState.fn = s => {
-  $('cards').hidden = true;
+  $('cards').hidden = true; if (s !== 'pause' && s !== 'ready') $('leaf').classList.remove('in');
   if (s === 'lobby') { show('lobby'); openHub(); MUS.start('title'); }
   else if (s === 'story' || s === 'line') { const o = G.story, L = STORY[o.id][o.line], b = L[0][0] === 'B', bi = b && L[0][1] ? +L[0][1] : o.w; show('story'); q('#story .say').classList.toggle('right', L[0] !== 'N'); q('#story img').src = b ? face[2 + bi] : face[L[0] === 'S' ? 1 : 0]; q('#story b').textContent = b ? BOSSES[bi].name : L[0] === 'S' ? 'SMUDGE' : 'NIB'; q('#story span').textContent = L[1]; if (s === 'story') MUS.start(o.id === 'end' ? 'ending' : 'puzzle'); }
   else if (s === 'intro') { show('intro'); $('intro').style.opacity = 1; const [a, b, c] = introText(); q('#intro h3').textContent = a; q('#intro h2').textContent = b; q('#intro p').textContent = c; MUS.start(tuneOf()); padNames(); }
@@ -103,7 +103,7 @@ function results(s) {
   } else if (s === 'lose') { title('So close!'); const p = G.boss ? 1 - G.boss.hp / G.boss.max : G.run ? G.run.d / G.run.end : G.fly ? G.fly.go / G.fly.end : 0; body(`<p>${G.boss ? 'You wore down ' + Math.round(p * 100) + '% of ' + BOSSES[G.world].name + '.' : 'You made it ' + Math.round(p * 100) + '% of the way.'}</p><div class="meter" style="margin-bottom:1em"><i style="width:${p * 100}%"></i></div>`); $('d-go').textContent = 'Try again'; }
   else if (m === 'bossrush') { title('Six down!'); body(rows([['Your time', mmss(G.tot.t)], ['Best time', mmss(save.get('bestBoss', G.tot.t))], ['Bumps', G.tot.hits[0] + G.tot.hits[1]]])); rk.textContent = '♥'; $('d-go').textContent = 'Done'; }
   else { title('The End'); body('<p>The page is full again, and everybody is back where they belong. You did it together.</p>'); $('d-go').textContent = 'Back to the desk'; }
-  const all = got.reduce((a, g) => a + g[1], 0), st = fresh.splice(0); $('d-e').innerHTML = (got.length ? `<ul class="earn">${got.map(([t, v]) => `<li>${t}<b>+${v}</b></li>`).join('')}<li class="sum">Stars for you<b>★ ${all}</b></li></ul>` : '') + st.slice(0, 3).map(k => `<div class="nst"><img data-p='${JSON.stringify(k.p)}' alt=""><span>New sticker<b>${k.t}</b></span></div>`).join(''); pictures($('d-e')); if (st.length) SFX.play('solve');
+  const all = got.reduce((a, g) => a + g[1], 0), st = fresh.splice(0); $('d-e').innerHTML = (got.length ? `<ul class="earn">${got.map(([t, v]) => `<li>${t}<b>+${v}</b></li>`).join('')}<li class="sum">Stars for you<b>★ ${all}</b></li></ul>` : '') + st.slice(0, 3).map(k => `<div class="nst"><img data-p='${JSON.stringify(k.p)}' alt=""><span>New sticker<b>${k.t}</b></span></div>`).join(''); pictures($('d-e')); if (s === 'end' || P && P.cup && P.cup.n === 4) SFX.play('cheer'); else if (st.length) SFX.play('solve');
 }
 // A lost page: its text slides in at the side for a while. The sticker book keeps it.
 VIEW.page = n => { const id = G.world * 3 + n, isNew = !pageGot(id); if (G.mode !== 'story') return; gotPage(G.world, n); if (isNew) { q('#leaf h3').textContent = 'Page ' + (id + 1); q('#leaf p').textContent = PAGES[id]; $('leaf').classList.add('in'); clearTimeout(leafT); leafT = setTimeout(() => $('leaf').classList.remove('in'), 9000); } }; let leafT = 0;

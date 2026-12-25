@@ -97,5 +97,5 @@ function go() {
   const me = mine(), t = HUB.tab;
   if (t === 'story') req(me, 'start', 'story', HUB.chap, G.diff); else if (t === 'party') HUB.g > 6 ? req(me, 'start', 'cup', 0, G.diff) : req(me, 'start', 'party', HUB.g, G.diff);
   else if (t === 'chal') req(me, 'start', HUB.ch, HUB.ch === 'bossrush' ? 2 : 0, G.diff, HUB.ch === 'daily' ? today() : '');
-  else if (t === 'dress' && HUB.pick !== null) { const s = HUB.sub, k = HUB.pick, p = price(s, k); if (!owned(s, k)) { if (save.get('bank', 0) < p) return; save.add('bank', -p); give(idOf(s, k)); SFX.play('solve'); } wear(s, k); drawHub(1); }
+  else if (t === 'dress' && HUB.pick !== null) { const s = HUB.sub, k = HUB.pick, p = price(s, k); if (!owned(s, k)) { if (save.get('bank', 0) < p) return; save.add('bank', -p); give(idOf(s, k)); SFX.play('buy'); } wear(s, k); drawHub(1); }
 }

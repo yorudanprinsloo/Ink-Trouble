@@ -1,7 +1,7 @@
 // Can every lost page be picked up? Tries walking, jumping, puddles, springs and dashes from every
 // safe spot nearby.
 // Run: node tests/pages.mjs
-import { G, H, R } from '../src/core.js';
+import { G, H } from '../src/core.js';
 import { tick } from '../src/game.js';
 const hy = Math.hypot; let bad = 0;
 const load = w => { H.stage({ ep: G.epoch + 1, mode: 'story', i: w * 3, kind: 'adv', seed: 5, diff: 0, w }); H.go(); for (const e of G.L.el) if (e.t === 'foe') e.dn = 1; else if (e.t === 'arena') e.done = true; };
