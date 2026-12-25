@@ -111,7 +111,7 @@ function inkDesk() {
   b.box(0, 157.9, 22, 24, 7, { st: 'desk' }); b.cp(160, 7, -3, 3);
   b.plate(-6, 165, 7, 'p5', NIB); b.plate(6, 165, 7, 'p6', SMUDGE); b.logic('fin', ['p5', 'p6']); b.door(0, 169, 22, 'fin', { base: 7 });
   b.hint(158, 169, -1, 'Two locks, one door. Both of you, on the buttons, at the same time.', 'fin');
-  b.exit(0, 176, 7);
+  b.exit(0, 176, 7); b.page(9.6, -5.6, 0); b.page(-9, 126, 4.8); b.page(-10, 180, 7);
   b.deco('inkwell', -11, 10, 0, 1.3); b.deco('inkwell', 10, 3, 0, 1); b.deco('pencils', 10.5, 113, 0, 1.2); b.deco('lamp', -34, 60, -12, 3); b.deco('lamp', 38, 140, -12, 3.4, 3); b.deco('mug', 30, 30, -12, 3); b.deco('mug', -30, 120, -12, 3.4);
   b.deco('pencil', 0, 60, -9, 3, 0.4); b.deco('pencil', 0, 98, -9, 3, -0.5); b.deco('eraser', -26, 90, -12, 3, 0.4); b.deco('pencils', -9.5, 176, 7, 1.3); b.deco('inkwell', 9, 177, 7, 1.4);
   return L;
@@ -162,6 +162,7 @@ function musicRoom() {
   b.hint(147, 160, NIB, 'Stand on the cymbal. Smudge will send you flying!', 'c2'); b.hint(147, 158, SMUDGE, 'Is Nib on the cymbal? CRASH the button!', 'c2');
   b.hint(160, 172, NIB, 'Press the button to roll out a drum for Smudge.', 'c2'); b.cp(149, 5); b.cp(163, 12);
   b.box(0, 171.9, 24, 18, 12, { st: 'stage' }); b.cp(174, 12, -3, 3); b.exit(0, 183, 12); b.star(0, 177, 12);
+  b.page(0, 10.6, 6.2); b.page(7, 56.9, 5); b.page(-10.4, 187, 12);
   b.deco('note', -20, 30, 6, 2); b.deco('note', 20, 60, 8, 2.4); b.deco('note', -22, 96, 9, 2); b.deco('horn', 34, 110, -10, 3.4, -0.7); b.deco('drum', -32, 60, -12, 5); b.deco('horn', -34, 150, -10, 3.6, 0.7); b.deco('drum', 32, 20, -12, 5); b.deco('record', 0, 57, -6, 5); b.deco('note', 0, 137, 9, 1.6); b.deco('drum', 30, 170, -10, 6);
   b.deco('drum', -10.5, 4, 0, 0.9); b.deco('horn', 10, 3, 0, 0.8, -0.6); b.deco('horn', -10, 186, 12, 1, 0.6); b.deco('horn', 10, 186, 12, 1, -0.6);
   return L;
@@ -205,7 +206,7 @@ function clockTower() {
   b.hint(156, 181, NIB, 'Draw Smudge a stairway. Be quick, it fades!', 'z1'); b.hint(156, 176, SMUDGE, 'Climb the ink before it fades!', 'z1'); b.hint(178, 191, SMUDGE, 'Hit the button to bring Nib up!', 'z1');
   b.star(7, 170, 15.8); b.star(-7, 174, 16); b.cp(185, 18.4);
   b.box(0, 190.4, 26, 22, 18.4, { st: 'stone' }); b.cp(192, 18.4, -3, 3);
-  b.plate(-8, 197, 18.4, 'y1', NIB); b.plate(8, 197, 18.4, 'y2', SMUDGE); b.logic('fin', ['y1', 'y2']); b.door(0, 201, 26, 'fin', { base: 18.4 }); b.exit(0, 207, 18.4);
+  b.plate(-8, 197, 18.4, 'y1', NIB); b.plate(8, 197, 18.4, 'y2', SMUDGE); b.logic('fin', ['y1', 'y2']); b.door(0, 201, 26, 'fin', { base: 18.4 }); b.exit(0, 207, 18.4); b.page(-7.4, 26.2, 4.6); b.page(10.7, 56.75, 9.4); b.page(-9.4, 160.5, 17.8);
   b.deco('cog', -26, 20, 2, 5); b.deco('cog', 26, 50, 8, 6); b.deco('cog', -28, 80, 14, 6); b.deco('cog', 28, 110, 14, 5); b.deco('cog', -26, 140, 18, 6); b.deco('cog', 27, 175, 20, 6); b.deco('bell', 0, 200, 34, 3); b.deco('cog', 0, 112, 4, 5); b.deco('cog', -25, 190, 24, 5);
   b.deco('pencils', -10, 3, 0, 1); b.deco('inkwell', 10, 3, 0, 1);
   return L;

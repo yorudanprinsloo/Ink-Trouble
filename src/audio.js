@@ -100,6 +100,7 @@ export const SFX = {
   blare(id, t) { [196, 247, 294].forEach(f => AU.tone(f, 0.5, 'sawtooth', 0.06, 0, t, f * 0.94)); AU.tone(70, 0.4, 'sine', 0.2, 0, t, 40); },
   fanfare(id, t) { [523, 523, 523, 698, 880, 784, 1046].forEach((f, i) => AU.tone(f, i > 4 ? 0.4 : 0.14, 'square', 0.06, 0, t + [0, 0.12, 0.24, 0.36, 0.52, 0.7, 0.84][i])); },
   key0(id, t) { AU.tone(523, 0.5, 'triangle', 0.16, 0, t); }, key1(id, t) { AU.tone(659, 0.5, 'triangle', 0.16, 0, t); }, key2(id, t) { AU.tone(784, 0.5, 'triangle', 0.16, 0, t); }, key3(id, t) { AU.tone(1046, 0.5, 'triangle', 0.16, 0, t); },
+  scrub(id, t) { AU.noise(0.13, 0.12, 1500 + Math.random() * 900, 'bandpass', 0, t, 0.9); },
   whistle(id, t) { for (const d of [0, 7]) { AU.tone(1500 + d, 1.1, 'sine', 0.1, 0, t, 2300 + d, 0.12); AU.tone(1120 + d, 1.1, 'triangle', 0.05, 0, t, 1750, 0.12); } AU.noise(1.1, 0.12, 5200, 'bandpass', 0, t, 1.5); },
   duet(id, t) { [[523, 659], [659, 784], [784, 1046]].forEach((p, i) => p.forEach(f => AU.tone(f, 0.26, 'triangle', 0.1, 0, t + i * 0.09))); },
   buy(id, t) { AU.tone(1318, 0.08, 'square', 0.05, 0, t); AU.tone(1760, 0.3, 'square', 0.05, 0, t + 0.08); AU.noise(0.1, 0.08, 6000, 'highpass', 0, t + 0.08); },

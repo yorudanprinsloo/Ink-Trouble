@@ -32,7 +32,7 @@ H.stage = o => {
   if (o.kind === 'adv') loadAdv(o.w, o.seed); else if (o.kind === 'run') loadRun(o.w, o.endless ? o.seed : undefined); else if (o.kind === 'fly') loadFly(); else if (o.kind === 'party') { G.cup = o.cup || null; loadParty(o.g, o.cup, o.seed); } else { loadArena(o.w, o.kind === 'boss' || !!(o.carry && o.carry.boss), o.seed); if (o.kind === 'boss') startBoss(o.w); else startRush(o.carry); }
   setSt('intro');
 };
-H.clear = () => { if (G.st !== 'play' && G.st !== 'ko') return; addTotals(); setSt('win'); VIEW.sfx('fanfare'); };
+H.clear = () => { if (G.st !== 'play' && G.st !== 'ko') return; addTotals(); if (G.L && G.L.holes) for (const e of G.L.el) if (e.strip !== undefined) { e.on = true; e.rem = 999; e.warn = 0; } setSt('win'); VIEW.sfx('fanfare'); };
 H.lose = () => { if (G.st !== 'play') return; setSt('lose'); VIEW.sfx('lose'); };
 H.go = () => setSt('play');
 H.finish = () => setSt('end');
@@ -70,6 +70,9 @@ function shootStep(p, inp, dt) {
   const q = HITS[t.k].pos(t); if (q && hyp(p.vx, p.vz) < 1) p.face = Math.atan2(q[0] - p.x, q[2] - p.z);
 }
 
+// After a win the two of them run up to each other and turn to face you
+function meet(p) { const q = G.p[1 - p.id], x = clamp((p.x + q.x) / 2, -9, 9) + (p.id ? 1.25 : -1.25) - p.x, z = (p.z + q.z) / 2 - p.z, d = hyp(x, z); if (d > 0.3 && !G.party) return { x: x / d * Math.min(1, d), z: z / d * Math.min(1, d) }; p.face = Math.atan2(Math.sin(p.face), Math.cos(p.face)) * 0.85; return {}; }
+
 // ---------- The step ----------
 export function tick(dt, inputs) {
   G.stT += dt; if (G.paused || G.st === 'menu' || !G.kind) return;
@@ -81,8 +84,8 @@ export function tick(dt, inputs) {
   if (G.kind === 'run') { if (play) stepRun(dt, inputs); return; } if (G.kind === 'fly') { if (play) stepFly(dt, inputs); return; }
   if (!G.L) return;
   stepEls(dt); if (G.party) stepParty(dt);
-  for (const p of G.p) {
-    if (p.own) { const inp = play || G.st === 'ko' || G.st === 'win' ? inputs[p.id] || {} : {}; movePlayer(p, inp, dt); if (play) { if (G.party) bulTouch(p); else { foeTouch(p); bulTouch(p); floodTouch(p); shootStep(p, inp, dt); } } }
+  for (const p of G.party && Math.random() < 0.5 ? [G.p[1], G.p[0]] : G.p) { // in party games neither friend always goes first
+    if (p.own) { const inp = play || G.st === 'ko' ? inputs[p.id] || {} : G.st === 'win' ? meet(p) : {}; movePlayer(p, inp, dt); if (play) { if (G.party) bulTouch(p); else { foeTouch(p); bulTouch(p); floodTouch(p); shootStep(p, inp, dt); } } }
     else remote(p, dt);
   }
   stepPads(dt); stepShots(dt); stepBul(dt); if (G.boss) cosBoss(dt);

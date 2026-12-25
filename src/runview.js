@@ -65,7 +65,7 @@ export class RunView {
       if (m.st || e.t === 'key') m.rotation.y = t * 3; else if (e.t === 'blob') m.scale.set(1 + Math.sin(t * 9 + e.i) * 0.06, e.done ? m.scale.y : 1 - Math.sin(t * 9 + e.i) * 0.06, 1);
       else if (e.t === 'slide') { m.position.x = roadX(e.side, e.z) + laneX(e, q); m.rotation.z = Math.cos(q * 0.17) * 0.05; } else if (e.t === 'roller') { m.position.z = -e.z - Math.max(-8, q * 0.6); m.rotation.x = -q * 2.6; }
       else if (e.t === 'fall') { m.position.y = Math.max(0, (q - 5) * 0.95); m.mk.visible = q > 3 && q < 46; m.mk.scale.setScalar(clamp(1.6 - q * 0.015 + Math.sin(t * 14) * 0.08, 0.4, 1.7)); m.rotation.y = q > 5 ? q * 0.2 : 1; if (q <= 5 && !e.hitG) { e.hitG = 1; this.thud = 1; } }
-      else if (e.t === 'spring') { e.sq = Math.max(0, (e.sq || 0) - dt * 2.5); m.scale.y = 1 + Math.sin((1 - e.sq) * 14) * e.sq * 1.4; } else if (e.t === 'duet') { e.sq = Math.max(0, (e.sq || 0) - dt); m.position.y = e.sq > 0 ? -0.08 : 0; m.scale.setScalar(1 + Math.sin(t * 6) * 0.04); } else if (e.t === 'hang') m.rotation.z = Math.sin(t * 2.2 + e.i) * 0.06;
+      else if (e.t === 'spring') { e.sq = Math.max(0, (e.sq || 0) - dt * 2.5); m.scale.y = 1 + Math.sin((1 - e.sq) * 14) * e.sq * 1.4; } else if (e.t === 'duet') { e.sq = Math.max(0, (e.sq || 0) - dt); m.position.y = e.sq > 0 ? -0.08 : 0; m.scale.setScalar(1 + Math.sin(t * 6) * 0.04); } else if (e.t === 'hang') { m.rotation.z = Math.sin(t * 2.2 + e.i) * 0.06; m.visible = q > -1; } else if (e.t === 'doors') m.visible = q > -1.5;
       if (e.t === 'fall' && q < 0) m.mk.visible = false;
     }
   }

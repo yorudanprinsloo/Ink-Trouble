@@ -99,7 +99,7 @@ function gun(p, dt, cos) { // shoots by itself at whatever is straight ahead
 }
 const WHY = { ball: ['PINK ONES ARE FOR SMUDGE!', 'GOLD ONES ARE FOR NIB!'], win: ['GOLD WINDOW FOR NIB!', 'PINK WINDOW FOR SMUDGE!'], mill: ['FLY BETWEEN THE ARMS!', 'FLY BETWEEN THE ARMS!'] };
 function crash(p, why) { if (p.inv > 0 || G.st !== 'play') return; p.inv = 1.7 + 0.9 * perk(p.id, 'tough'); if (WHY[why] && (why !== 'ball' || Math.random() < 0.6)) VIEW.pop(WHY[why][p.id], p.x, p.y + 1.8, -2, 'cream'); req(p.id, 'fcrash'); }
-R.fcrash = who => { const F = G.fly; if (G.st !== 'play' || !F || F.lastC && F.t - F.lastC < 0.5) return; F.lastC = F.t; G.hits[who]++; ev('fouch', who, F.lives - 1); if (F.lives <= 0) ev('lose'); };
+R.fcrash = who => { const F = G.fly; if (G.st !== 'play' || !F || F.lastC && F.t - F.lastC < 0.5) return; F.lastC = F.t; G.hits[who]++; ev('fouch', who, lostHeart(F.lives - 1)); if (F.lives <= 0) ev('lose'); };
 H.fouch = (who, l) => { const F = G.fly, p = G.p[who]; if (!F) return; F.lives = l; F.close = 1; VIEW.sfx('hurt'); VIEW.shake(0.6); VIEW.buzz(who, 90); VIEW.pop('POW!', p.x, p.y + 1, 0, 'red'); VIEW.fx('hit', p.x, p.y, 0); };
 R.fstar = (who, i) => { const o = G.fly && G.fly.ob[i]; if (o && !o.sc) { o.sc = 1; G.stars++; } };
 R.fhit = (who, i, n = 1) => { const o = G.fly && G.fly.ob[i]; if (!o || o.done) return; o.hp = (o.hp === undefined ? o.t === 'plane' ? 2 : 1 : o.hp) - n; if (o.hp <= 0) ev('fpop', i); };

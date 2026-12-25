@@ -11,10 +11,10 @@ import { BUL2, WHOLE, POSE, CupView } from './world2.js';
 import { BOSSES, BZ } from './boss.js';
 import { bossOn, lookAt, roadX, worldAt } from './run.js';
 import { LOCAL } from './game.js';
-import { SFX, MUS } from './audio.js';
+import { SFX } from './audio.js';
 
-export const V = { ren: null, scene: null, cam: null, shake: 0, q: 0, ms: 16, look: 0, pops: [], hub: null, near: 0 };
-let fv, pv = null, hub = 0, hearts = [], rings = [], tr = [0, 0], cups = null, grab = [], sky, sea, sun, hemi, heroes, lv, rv, bv, foes = new Map(), buls = new Map(), epoch = -1, focus = new THREE.Vector3(), cpos = new THREE.Vector3(0, 8, 12), snap = true, blob = [], ret, tagS, marks, parts, shotsI, padM = [], pudM = [], flood, menuG, tags = [], T = 0;
+export const V = { ren: null, scene: null, cam: null, shake: 0, q: 0, ms: 16, look: 0, pops: [], hub: null, near: 0, wiping: false };
+let rubs = [], hubY = 0, fv, pv = null, hub = 0, hearts = [], rings = [], tr = [0, 0], cups = null, grab = [], sky, sea, sun, hemi, heroes, lv, rv, bv, foes = new Map(), buls = new Map(), epoch = -1, focus = new THREE.Vector3(), cpos = new THREE.Vector3(0, 8, 12), snap = true, blob = [], ret, tagS, marks, parts, shotsI, padM = [], pudM = [], flood, menuG, tags = [], T = 0;
 const obj = () => new THREE.Object3D(), D = new THREE.Object3D(), col = new THREE.Color();
 export function initView(cv) {
   const r = V.ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping;
@@ -49,7 +49,7 @@ VIEW.sfx = (n, id) => SFX.play(n, id); VIEW.shake = a => { V.shake = Math.min(1.
 VIEW.pop = (txt, x, y, z, c) => { V.pops.push({ txt, x, y, z, c, t: 0 }); };
 
 function buildMenu() { // the title scene: our two heroes on a desk with Blotto looming behind
-  menuG = obj(); const k = new Kit(); slab(k, 'desk', 0, 0, -6, 46, 2, 26); slab(k, 'book', 8.4, 1.3, -6.5, 7, 1.3, 5, 3, 0); slab(k, 'book', 8, 2.6, -6.6, 6, 1.3, 4.4, 4, 1); deco(k, 'inkwell', 8.2, 2.6, -6.6, 1.2, 0); deco(k, 'pencils', -9.2, 0, -5.5, 1.5, 0); deco(k, 'lamp', -15, 0, -12, 1.8, 0.2); deco(k, 'horn', 16, 0, -12, 1.8, -0.5); deco(k, 'eraser', 6.6, 0, -0.4, 0.55, 0.5); menuG.add(k.mesh()); menuG.bs = [0, 1, 2, 3, 4, 5].map(i => { const b = new BossView(i, BOSSES[i]); b.o.position.set(0, 0, -11); menuG.add(b.o); return b; }); V.scene.add(menuG); menuG.cup = meshOf(cupG()); menuG.cup.scale.setScalar(1.5); menuG.cup.position.set(0, 0, 0.6); menuG.add(menuG.cup);
+  menuG = obj(); const k = new Kit(); slab(k, 'desk', 0, 0, -6, 46, 2, 26); deco(k, 'lamp', -15, 0, -12, 1.8, 0.2); deco(k, 'horn', 16, 0, -12, 1.8, -0.5); menuG.add(k.mesh()); const n = new Kit(); slab(n, 'book', 8.4, 1.3, -6.5, 7, 1.3, 5, 3, 0); slab(n, 'book', 8, 2.6, -6.6, 6, 1.3, 4.4, 4, 1); deco(n, 'inkwell', 8.2, 2.6, -6.6, 1.2, 0); deco(n, 'pencils', -9.2, 0, -5.5, 1.5, 0); deco(n, 'eraser', 6.6, 0, -0.4, 0.55, 0.5); menuG.near = n.mesh(); menuG.add(menuG.near); menuG.bs = [0, 1, 2, 3, 4, 5].map(i => { const b = new BossView(i, BOSSES[i]); b.o.position.set(0, 0, -11); menuG.add(b.o); return b; }); V.scene.add(menuG); menuG.cup = meshOf(cupG()); menuG.cup.scale.setScalar(1.5); menuG.cup.position.set(0, 0, 0.6); menuG.add(menuG.cup);
 }
 // k: how far to go towards that world's colours (1: all the way, now)
 function theme(w, k = 1) { const p = PAL[w], u = sky.material.uniforms, to = (c, h) => c.lerp(col.set(h), k), n = (a, b) => a + (b - a) * k; to(V.scene.fog.color, p.fog); to(U.fogC.value, p.fog); to(u.a.value, p.a); to(u.b.value, p.b); to(u.c.value, p.c); u.st.value = p.stars ? 1 : 0; to(hemi.color, p.hemi); to(hemi.groundColor, p.grd); hemi.intensity = n(hemi.intensity, p.hi); to(sun.color, p.sun); sun.intensity = n(sun.intensity, p.si); to(sea.material.uniforms.a.value, p.sea); U.bw.value = n(U.bw.value, w === 5 ? 1 : 0); V.world = w; if (G.mut.dark && G.kind) { // lantern light: everything past the two of you fades into the night
@@ -59,7 +59,7 @@ const cupG = () => new Kit().add(g.lathe([[0, 0], [0.55, 0], [0.6, 0.12], [0.16,
 function build() {
   clearStage(); epoch = G.epoch; snap = true; document.body.classList.toggle('film', !!(G.mut.film && G.kind)); V.sy = undefined; if (!G.kind) { V.mw = -1; return; } theme(G.world);
   if (G.kind === 'fly') { fv = new FlyView(G.fly); V.scene.add(fv.o); bv = new BossView(4, BOSSES[4]); bv.o.visible = false; V.scene.add(bv.o); }
-  else if (G.kind === 'run') { rv = new RunView(G.run); V.scene.add(rv.o); bv = new BossView(G.world, BOSSES[G.world]); V.scene.add(bv.o); } else { lv = new LevelView(G.L); V.scene.add(lv.o); if (G.party) { pv = new PartyView(); lv.o.add(pv.o); } if (G.boss) { bv = new BossView(G.boss.i, BOSSES[G.boss.i]); bv.o.position.z = BZ; V.scene.add(bv.o); if (G.boss.i === 4) { cups = new CupView(); lv.o.add(cups.o); } } }
+  else if (G.kind === 'run') { rv = new RunView(G.run); V.scene.add(rv.o); bv = new BossView(G.world, BOSSES[G.world]); V.scene.add(bv.o); } else { lv = new LevelView(G.L); V.scene.add(lv.o); if (lv.chase) { rubs = [-1, 1].map(rubberArm); lv.o.add(...rubs); } if (G.party) { pv = new PartyView(); lv.o.add(pv.o); } if (G.boss) { bv = new BossView(G.boss.i, BOSSES[G.boss.i]); bv.o.position.z = BZ; V.scene.add(bv.o); if (G.boss.i === 4) { cups = new CupView(); lv.o.add(cups.o); } } }
 }
 const BG = {};
 function bulMesh(b) {
@@ -74,9 +74,10 @@ const mine = () => NETX.role === 'local' ? LOCAL.active : NETX.me;
 export function draw(dt, ms, ui) {
   if (innerWidth !== V.w || innerHeight !== V.h) resize(); // Safari's bars come and go without always saying so
   T += dt; U.time.value = T; quality(ms); if (epoch !== G.epoch || (!G.kind) !== (!lv && !rv && !fv)) { if (G.kind || lv || rv || fv || epoch === -1) build(); epoch = G.epoch; }
-  const menu = !G.kind; menuG.visible = menu; if (!rv) grab.forEach(m => { m.visible = false; }); const st = G.st; U.bend.value.set(0, 0); V.look = 0; flood.visible = false; sea.material.uniforms.off.value.set(0, 0);
+  const menu = !G.kind; menuG.visible = menu; if (!rv) grab.forEach(m => { m.visible = false; }); const st = G.st; U.bend.value.set(0, 0); V.look = 0; flood.visible = false; sea.material.uniforms.off.value.set(0, 0); U.wipe.value = -1e5; V.near = 0; V.wiping = false;
   const me = G.p[mine()], ot = G.p[1 - mine()]; for (const r of ret) r.visible = false;
-  if (!menu && V.cam.view) { V.cam.clearViewOffset(); hub = 0; } if (menu) { menuScene(dt); } else if (fv) flyScene(dt, me, st);
+  if (!menu) { hub = hubY = 0; V.wk = snap || st !== 'win' ? 0 : V.wk + (1 - V.wk) * Math.min(1, dt * 4); if (V.wk > 0.004) V.cam.setViewOffset(V.w, V.h, V.w * 0.2 * V.wk, 0, V.w, V.h); else if (V.cam.view) V.cam.clearViewOffset(); } // the result card covers the right side
+  if (menu) { menuScene(dt); } else if (fv) flyScene(dt, me, st);
   else {
     const run = !!rv; heroes.forEach(h => { h.o.rotation.x = h.o.rotation.z = 0; }); G.p.forEach((p, i) => { const h = heroes[i], near = run && Math.abs(G.p[0].x - G.p[1].x) < 1 ? (i ? 0.48 : -0.48) : 0; p.sx = (p.sx || 0) + (near - (p.sx || 0)) * Math.min(1, dt * 9); h.o.scale.setScalar(1); h.o.position.set(p.x + (run ? p.sx : 0), p.y, run ? 0 : p.z); if (run && st !== 'play') { p.anim += dt; } const q = st === 'win' ? Object.assign({}, p, { emoT: G.party && G.party.win === 1 - i ? 0 : 1, onG: p.onG }) : p; if (p.stun > 0) h.o.rotation.z = Math.sin(T * 28) * 0.22; trail(i, p, dt, run); h.update(q, dt, { run: run && (st === 'play' || st === 'intro'), solid: st === 'win', big: G.mut.big }); if (run && V.lk > 0.5) h.o.rotation.y = 0; 
       const gy = run ? 0 : groundAt(p.x, p.y + 0.3, p.z), b = blob[i]; b.visible = gy > -50 && !p.down; b.position.set(p.x, gy + 0.03, run ? 0 : p.z); b.scale.setScalar(clamp(0.52 - (p.y - gy) * 0.05, 0.25, 0.52)); const s = tags[i]; s.visible = !run && st === 'play' && (i !== mine() || G.time < 7); s.position.set(p.x, p.y + 2.6 + (p.down ? 0.5 : 0), p.z); });
@@ -94,22 +95,30 @@ const LINE = [[-9.6, -5.4], [-6.1, -7.4], [-2.2, -8.6], [2, -8.6], [6, -7.4], [9
 function menuScene(dt) {
   const H = V.hub, fin = G.st === 'end' || G.st === 'story' && G.story && G.story.id === 'end', dress = H && H.tab === 'dress', k = snap ? 1 : 1 - Math.exp(-dt * 7), hold = { arm: [0, 0, 0, 0], ph: 0, hit: 0, tele: 0, hopT: 0, y: 0 }; hub += ((H ? 1 : 0) - hub) * k;
   // the panel covers the right half, so slide the picture over to the left
-  if (hub > 0.004) V.cam.setViewOffset(V.w, V.h, V.w * 0.235 * hub, 0, V.w, V.h); else if (V.cam.view) V.cam.clearViewOffset();
+  menuG.near.visible = !fin; const up = G.st === 'end' ? 0.2 : fin ? 0.1 : G.st === 'story' ? 0.05 : 0; hubY = snap ? up : hubY + (up - hubY) * k; // and up, clear of the last card
+  if (hub > 0.004 || hubY > 0.004) V.cam.setViewOffset(V.w, V.h, V.w * 0.235 * hub, V.h * hubY, V.w, V.h); else if (V.cam.view) V.cam.clearViewOffset();
   heroes.forEach((h, i) => {
     const s = i ? 1 : -1, on = dress && H.who === i, x = dress ? (on ? 0 : s * 4.4) : s * (fin ? 1.5 : 2.9), z = dress ? (on ? 5.4 : 0.4) : 2.6, jump = H && H.tab === 'party' ? Math.max(0, Math.sin(T * 5 + i * 1.6)) : fin ? Math.max(0, Math.sin(T * 6 + i * 2)) * 0.8 : 0; h.mx = h.mx === undefined || snap ? x : h.mx + (x - h.mx) * k; h.mz = h.mz === undefined || snap ? z : h.mz + (z - h.mz) * k;
     h.o.rotation.x = h.o.rotation.z = 0; h.o.position.set(h.mx, jump * 0.7, h.mz); h.o.scale.setScalar(fin ? 1.25 : 1.45); h.update({ anim: (G.p[i].anim += dt), vx: 0, vz: 0, vy: 0, onG: jump < 0.05, face: dress && on ? Math.sin(T * 0.9) * 0.75 : -s * 0.35, emoT: fin || (T + i * 2.5) % 5 < 1 ? 1 : 0, shootT: 0, inv: 0, dashT: 0, held: 0, id: i }, dt, { solid: 1 }); blob[i].visible = true; blob[i].position.set(h.mx, 0.03, h.mz); blob[i].scale.setScalar(0.7); tags[i].visible = false;
     const t = dress && on && TRAILS[h.trail]; if (t) { tr[i] += dt * t.n; while (tr[i] > 1) { tr[i]--; parts.emit(t.k, 1, h.mx + (Math.random() - 0.5) * 1.8, 0.3 + Math.random() * 1.3, h.mz - 0.4, t.c[Math.floor(Math.random() * t.c.length)], 0.8, t.s * 1.9, t.up, 1); } }
   });
   const wi = fin ? -1 : G.st === 'story' && G.story ? G.story.w : H ? (H.tab === 'story' ? Math.floor(H.chap / 3) : H.tab === 'chal' ? (H.ch === 'bossrush' ? Math.floor(T / 4) % 6 : 5) : -1) : 0, th = fin ? 0 : H && H.tab === 'party' ? 1 : Math.max(0, wi); menuG.bs.forEach((b, i) => {
-    b.o.visible = fin || i === wi; if (!b.o.visible) return; if (fin) { b.o.position.set(LINE[i][0], 0, LINE[i][1]); b.o.scale.setScalar(0.5); b.update({ ...hold, x: LINE[i][0], act: (T * 1.1 + i * 0.7) % 3 < 0.5 ? 1 : 0, y: Math.max(0, Math.sin(T * 3 + i)) * 0.5 }, dt, T, 0, { flash: flashMat }); } else { b.o.position.set(0, 0, -11); b.o.scale.setScalar(1); b.update({ ...hold, x: 0, act: T % 6 < 0.5 ? 1 : 0 }, dt, T, Math.sin(T * 0.5) * 9, { flash: flashMat }); }
+    b.o.visible = fin || i === wi; if (!b.o.visible) return; if (fin) { b.o.position.set(LINE[i][0], 0, LINE[i][1]); b.o.scale.setScalar(0.5); b.update({ ...hold, glad: 1, x: LINE[i][0], act: (T * 1.1 + i * 0.7) % 3 < 0.5 ? 1 : 0, y: Math.max(0, Math.sin(T * 3 + i)) * 0.5 }, dt, T, 0, { flash: flashMat }); } else { b.o.position.set(0, 0, -11); b.o.scale.setScalar(1); b.update({ ...hold, x: 0, act: T % 6 < 0.5 ? 1 : 0 }, dt, T, Math.sin(T * 0.5) * 9, { flash: flashMat }); }
   });
   menuG.cup.visible = !!H && H.tab === 'party'; menuG.cup.rotation.y = T * 0.8; if (V.mw !== th) { V.mw = th; V.mk = snap ? 1 : 0; } if (V.mk < 1.2) { theme(th, snap ? 1 : Math.min(1, dt * 6)); V.mk += snap ? 1 : dt; if (V.mk >= 1.2) theme(th); }
   if (fin) { V.cf = (V.cf || 0) + dt * 14; while (V.cf > 1) { V.cf--; parts.emit(Math.floor(Math.random() * 3), 1, (Math.random() - 0.5) * 22, 9 + Math.random() * 2, -6 + Math.random() * 9, [C.gold, C.pink, C.red, C.blue, C.green][Math.floor(Math.random() * 5)], 1.5, 0.15, 0, 2.4); } }
   for (const a of [...marks, ...shotsI.flat(), ...padM, ...pudM, ...hearts, ...rings.map(r => r.o)]) a.visible = false;
   focus.set(0, 2.7, -2); const cx = Math.sin(T * 0.25) * 0.8, to = dress ? [0, 2, 12.2, 1.25, 5] : fin ? [0, 3.6, 13.4, 2, -4] : [cx, 3.2, 12.4, 1.9, -4]; V.mc = V.mc && !snap ? V.mc.map((v, i) => v + (to[i] - v) * k) : to; snap = false; V.cam.position.set(V.mc[0], V.mc[1], V.mc[2]); V.cam.lookAt(0, V.mc[3], V.mc[4]); sea.position.set(0, -20, 0);
 }
+const rubberArm = s => new Kit().add(g.box(3.6, 1.6, 2.1, 0.25), 0xe9e4d6, 0, 0, 0).add(g.box(1.7, 1.66, 2.16, 0.12), C.ink, -0.3 * s, 0, 0, { noline: 1 }).add(g.tube([[0, 0.7, 0], [s * 2.4, 3, 0.7], [s * 7, 4.2, 1], [s * 16, 3, 0]], 0.26, 20), C.ink, 0, 0, 0).mesh();
+// The last puzzle level gets rubbed out behind you: two rubbers scrub along the edge of what is left
+function wiping(dt, me) {
+  const c = lv.chase, on = V.wiping = c.st === 1 && G.st === 'play'; U.wipe.value = c.st > 0 ? c.v : -1e5; const far = -me.z - c.v; V.near = on && !me.down ? clamp(1 - far / 9, 0, 1) : 0; if (on) V.shake = Math.max(V.shake, 0.1 + 0.26 * V.near);
+  rubs.forEach((m, i) => { m.visible = on; if (!on) return; const s = i ? 1 : -1, a = T * 8.5 + i * 2.4, x = s * 3.3 + Math.sin(a) * 2.9, way = Math.cos(a) > 0 ? 1 : 0; m.position.set(x, 0.95 + Math.abs(Math.cos(a)) * 0.25, -c.v + 0.5 + Math.sin(a * 0.37) * 0.5); m.rotation.set(0, Math.sin(a) * 0.16, -Math.cos(a) * 0.12); if (m.way !== way) { m.way = way; if (V.near > 0.12) SFX.play('scrub'); }
+    if (Math.random() < dt * 34) parts.emit(1, 2, x, 0.4, -c.v - 0.4, [C.greyL, C.cream, C.white], 5, 0.17, 3, 0.7); });
+}
 function level(dt, me) {
-  lv.update(T, dt); sea.position.set(me.x, (me.down || G.p[mine()].y < -3 ? 0 : 0) + G.L.floorY(me.z) - 8.6, me.z); V.sy = V.sy === undefined || snap ? sea.position.y : lerp(V.sy, sea.position.y, Math.min(1, dt)); sea.position.y = V.sy;
+  lv.update(T, dt, me.z); if (lv.chase) wiping(dt, me); sea.position.set(me.x, (me.down || G.p[mine()].y < -3 ? 0 : 0) + G.L.floorY(me.z) - 8.6, me.z); V.sy = V.sy === undefined || snap ? sea.position.y : lerp(V.sy, sea.position.y, Math.min(1, dt)); sea.position.y = V.sy;
   const t = me.tgt; if (t && G.st === 'play' && !me.down) { const e = G.L.el[t.i], r = ret[me.id]; r.visible = true; r.position.set(clamp(me.x, e.cx - e.hw, e.cx + e.hw), (e.t === 'wall' ? e.base + 4.4 : e.top + 1.4) + Math.sin(T * 6) * 0.15, clamp(me.z, e.cz - e.hd, e.cz + e.hd)); }
   const f = G.boss && G.boss.fl; if (f) { flood.visible = true; flood.position.set(0, f.st === 'warn' ? 0.03 + 0.03 * Math.sin(T * 12) : 0.55 + Math.sin(T * 3) * 0.06, 4.5); flood.material.opacity = f.st === 'warn' ? 0.25 + 0.12 * Math.sin(T * 12) : 0.93; }
 }
@@ -117,18 +126,18 @@ function camera(dt, me, ot, st) {
   let fx, fy, fz, ox = 0, oy = 7.5, oz = 12.4; const L = G.L;
   if (L.party) { fx = (me.x + ot.x) * 0.16; fy = 0; fz = (me.z + ot.z) * 0.12 + 0.4; oy = 13.6; oz = 12.6; }
   else if (L.arena) { fx = me.x * 0.55; fy = G.boss ? [2.6, 3, 3.9, 3.1, 3.7, 3.4][G.boss.i] : 0.6; fz = me.z * 0.6 - (G.boss ? 4 : 1.5); oy = G.boss ? 6.6 : 10; oz = G.boss ? 15.5 + [0, 0.8, 1.6, 0.8, 1.4, 1.2][G.boss.i] : 14.2; }
-  else { const d = clamp((ot.x - me.x) * 0.4, -5.6, 5.6), near = Math.abs(ot.z - me.z) < 22; fx = me.x + (near ? d : d * 0.4); fy = Math.max(me.y, L.floorY(me.z) - 2) + 1.4; fz = me.z - 2.6; }
-  if (st === 'intro') { const k = clamp(1 - G.stT / 2.4, 0, 1), e = k * k; if (L.bossArena) { fy += e * 2; oz -= e * 5; oy -= e * 5; fz -= e * 3; } else { oy += e * 9; oz += e * 5; fz -= e * 26; } } if (st === 'win' && L.party) { const w = G.p[Math.max(0, G.party.win)]; fx = clamp(w.x, -9, 9) + 1.9; fz = clamp(w.z, -6, 6); fy = Math.max(-1, w.y) + 0.9; oy = 3.6; oz = 8; } else if (st === 'win') { fx = (me.x + ot.x) / 2 + 1.7; fz = (me.z + ot.z) / 2; fy = me.y + 1; oy = 3.4; oz = 8; }
+  else { const d = clamp((ot.x - me.x) * 0.4, -5.6, 5.6), near = Math.abs(ot.z - me.z) < 22; fx = me.x + (near ? d : d * 0.4); fy = Math.max(me.y, L.floorY(me.z) - 2) + 1.4; fz = me.z - 2.6; if (V.wiping) { fx = (me.x + ot.x) * 0.3; fz = me.z - 1; oy = 11.4; oz = 14.4; } }
+  if (st === 'intro') { const k = clamp(1 - G.stT / 2.4, 0, 1), e = k * k; if (L.bossArena) { fy += e * 2; oz -= e * 5; oy -= e * 5; fz -= e * 3; } else { oy += e * 9; oz += e * 5; fz -= e * 26; } } if (st === 'win' && L.party) { const w = G.p[Math.max(0, G.party.win)]; fx = clamp(w.x, -9, 9); fz = clamp(w.z, -6, 6); fy = Math.max(-1, w.y) + 0.9; oy = 3.6; oz = 8; } else if (st === 'win') { fx = (me.x + ot.x) / 2; fz = (me.z + ot.z) / 2; fy = me.y + 1; oy = 3.4; oz = 8; }
   if (st === 'ko') { const k = Math.min(1, G.stT); fx = lerp(fx, G.boss.x, k * 0.7); fz -= k * 3; oz -= k * 3; }
   const kx = snap ? 1 : 1 - Math.exp(-dt * 6), ky = snap ? 1 : 1 - Math.exp(-dt * (me.onG ? 6 : 2.6)); focus.x += (fx - focus.x) * kx; focus.z += (fz - focus.z) * kx; focus.y += (fy - focus.y) * ky; cpos.x += (ox - cpos.x) * (snap ? 1 : 0.1); cpos.y += (oy - cpos.y) * (snap ? 1 : Math.min(1, dt * 3)); cpos.z += (oz - cpos.z) * (snap ? 1 : Math.min(1, dt * 3)); snap = false;
   V.cam.position.set(focus.x + cpos.x, focus.y + cpos.y, focus.z + cpos.z); V.cam.lookAt(focus.x, focus.y, focus.z - 1);
 }
 function runScene(dt, me, st) {
   const r = G.run, w = worldAt(r, r.d); if (r.endless) { theme(worldAt(r, r.d + 25), Math.min(1, dt * 1.1)); if (bv.i !== w) { V.scene.remove(bv.o); bv = new BossView(w, BOSSES[w]); V.scene.add(bv.o); } }
-  U.bend.value.set(Math.sin(r.d * 0.006) * 0.0016, 0.0016); rv.update(T, dt); sea.position.set(0, -7, 0); sea.material.uniforms.off.value.set(0, -r.d); focus.set(0, 0, -6);
-  if (st !== 'play') { G.p.forEach(p => { p.x = p.rx + roadX(p.id, r.d); p.y = p.ry; p.face = Math.PI; }); }
+  U.bend.value.set(Math.sin(r.d * 0.006) * 0.0016, 0.0016); rv.update(T, dt); sea.position.set(0, -7, 0); sea.material.uniforms.off.value.set(0, -r.d); focus.set(0, 0, -6); snap = false;
+  if (st !== 'play') { G.p.forEach(p => { if (st === 'win') p.rx += ((p.id ? 1.15 : -1.15) - p.rx) * Math.min(1, dt * 4); p.x = p.rx + (st === 'win' ? 0 : roadX(p.id, r.d)); p.y = p.ry; p.face = Math.PI; }); }
   let look = lookAt(r.d); if (st === 'intro') look = clamp(2.2 - G.stT, 0, 1); const e = V.look = look * look * (3 - 2 * look); V.lk = e; const x = me.x * 0.72, a = e * Math.PI, d = 7.4 - e * 0.6, y = 4.9 - e * 2; const sx = Math.sin(a) * d;
-  V.cam.position.set(x + sx, y, Math.cos(a) * d); V.cam.lookAt(x * 0.9, 1.5 + e * 0.7, -Math.cos(a) * 7); if (st === 'win') { V.cam.position.set(-1.6, 2.6, -7); V.cam.lookAt(-1.6, 1.3, 0); heroes.forEach(h => { h.o.rotation.y = Math.PI; }); }
+  V.cam.position.set(x + sx, y, Math.cos(a) * d); V.cam.lookAt(x * 0.9, 1.5 + e * 0.7, -Math.cos(a) * 7); if (st === 'win') { V.cam.position.set(0, 2.6, -7); V.cam.lookAt(0, 1.3, 0); heroes.forEach(h => { h.o.rotation.y = Math.PI; }); }
   const on = bossOn(), B = bv.o, front = on && r.d > on.z - 4; V.bz = V.bz === undefined ? 12 : V.bz; const tz = st === 'win' ? 40 : front ? -15 : 7.7 - (e > 0.4 ? 0.8 + r.close * 1.6 : 0); V.bk = V.bk || 0; if (front !== V.fr) { V.fr = front; V.bz = front ? 6 : -15; V.bj = 1; } V.bj = Math.max(0, (V.bj || 0) - dt * 1.4); V.bz += (tz - V.bz) * Math.min(1, dt * (front ? 3 : 2.4)); B.position.z = V.bz; B.scale.setScalar(0.62); B.rotation.y = V.bz < 0 ? 0 : Math.PI; B.visible = front || e > 0.02 || st !== 'play'; const near = st === 'play' && !front && e < 0.02 ? r.close : 0; V.gr = lerp(V.gr || 0, near, Math.min(1, dt * 7)); // after a bump his hands reach in from the edges of the page
   grab.forEach((m, i) => { const s = i ? 1 : -1, k = V.gr; m.visible = k > 0.03; m.position.set(x + s * (5.8 - k * 2.3 + Math.sin(T * 9 + i * 2) * 0.25), 1.9 + Math.sin(T * 7 + i) * 0.3, 3.9 - k * 2.4); m.rotation.set(0.3, Math.PI + s * 0.5, s * (0.5 + Math.sin(T * 9 + i) * 0.2)); });
   if (rv.thud) { rv.thud = 0; V.shake = Math.max(V.shake, 0.25); SFX.play('tink'); }
@@ -137,13 +146,13 @@ function runScene(dt, me, st) {
   if (V.rs) for (let i = V.rs.length - 1; i >= 0; i--) { const s = V.rs[i]; s.t += dt * 3; const m = shotsI[s.id][i % 14]; if (m) { m.visible = true; m.position.set(lerp(s.x, B.position.x, s.t), lerp(s.y, 2.6, s.t) + Math.sin(s.t * 3.1) * 1.5, lerp(0, V.bz, s.t)); } if (s.t >= 1) { if (m) m.visible = false; V.rs.splice(i, 1); V.rh = 0.08; VIEW.fx(s.id ? 'crumb' : 'ink1', B.position.x, 2.6, V.bz + 2); } }
 }
 function flyScene(dt, me, st) {
-  const F = G.fly, b = F.boss, win = st === 'win'; U.bend.value.set(0, 0.0007); if (st !== 'play') { F.d += dt * 12; G.p.forEach((p, i) => { p.anim += dt; p.x = p.rx; p.y = p.ry; p.fvx = (p.fvx || 0) * 0.95; if (win) p.dashT = (T * 0.8 + i * 0.5) % 1.4 < 0.5 ? 0.5 - (T * 0.8 + i * 0.5) % 1.4 : 0; }); }
+  const F = G.fly, b = F.boss, win = st === 'win'; U.bend.value.set(0, 0.0007); if (st !== 'play') { F.d += dt * 12; G.p.forEach((p, i) => { p.anim += dt; if (win) { const k = Math.min(1, dt * 2.5); p.rx += ((i ? 2.5 : -2.5) - p.rx) * k; p.ry += (5 + Math.sin(T * 1.5 + i * 2) * 0.4 - p.ry) * k; } p.x = p.rx; p.y = p.ry; p.fvx = (p.fvx || 0) * 0.95; if (win) p.dashT = (T * 0.8 + i * 0.5) % 1.4 < 0.5 ? 0.5 - (T * 0.8 + i * 0.5) % 1.4 : 0; }); }
   fv.update(T, dt); sea.position.set(0, -13, 0); sea.material.uniforms.off.value.set(0, -F.d); focus.set(0, 4, -5);
   G.p.forEach((p, i) => { const h = heroes[i], pl = fv.planes[i]; h.update({ anim: p.anim, vx: 0, vz: 0, vy: 0, onG: true, face: Math.PI, emoT: win ? 1 : p.emoT, shootT: 0, inv: p.inv, dashT: 0, held: 0, hold: !win && p.emoT <= 0, id: i }, dt, { solid: 1 }); h.o.visible = pl.visible; h.o.rotation.order = 'YXZ'; h.o.scale.setScalar(0.8); h.o.rotation.set(pl.rotation.x, Math.PI + pl.rotation.y, -pl.rotation.z); _p.set(0, -0.2, 0.1).applyEuler(pl.rotation); h.o.position.copy(pl.position).add(_p); blob[i].visible = false; const s = tags[i]; s.visible = st === 'play' && F.t < 7; s.position.set(p.x, p.y + 2.6, 0); });
   if (b) { bv.o.visible = true; fv.jack(bv, b, T, dt); bv.update({ x: bv.o.position.x, y: 0, arm: [0, 0, 0, 0], ph: b.last ? 2 : 1, act: T % 1.6 < 0.4 ? 1 : 0, hit: b.hit > 0 || b.out ? 1 : 0, bare: 1, tele: 0, hopT: 0 }, dt, T, me.x, { flash: flashMat, hang: 1 }); const [x, y, z] = [bv.o.position.x, bv.o.position.y, bv.o.position.z]; bv.o.position.set(x, y, z); fv.jack(bv, b, T, 0); } else { bv.o.visible = false; fv.noJack(); }
   shotsI.forEach((l, i) => { const a = F.shots.filter(s => s.id === i); l.forEach((m, j) => { const s = a[j]; m.visible = !!s; if (s) { m.position.set(lerp(s.x0, s.x1, s.t), lerp(s.y0, s.y1, s.t), lerp(-2, s.z1, s.t)); m.rotation.set(i ? T * 14 : 0, 0, 0); } }); });
-  const k = snap ? 1 : 1 - Math.exp(-dt * 5); snap = false; cpos.x += (me.x * 0.62 - cpos.x) * k; cpos.y += (me.y * 0.6 - cpos.y) * k; let y = cpos.y + 4.7, z = 10.2; const e = st === 'intro' ? clamp(1 - G.stT / 2.3, 0, 1) : 0, a = e * e * (3 - 2 * e) * 2.7 + (win ? 2.7 + Math.sin(T * 0.4) * 0.3 : 0);
-  V.cam.position.set(cpos.x + Math.sin(a) * z, y - a * 0.6, Math.cos(a) * z); V.cam.lookAt(cpos.x * 0.9 + (win ? 1.4 : 0), cpos.y + (win ? 1 : 1.75), a > 0.1 ? 0 : -9);
+  const k = snap ? 1 : 1 - Math.exp(-dt * 5); snap = false; cpos.x += ((win ? 0 : me.x * 0.62) - cpos.x) * k; cpos.y += (me.y * 0.6 - cpos.y) * k; let y = cpos.y + 4.7, z = 10.2; const e = st === 'intro' ? clamp(1 - G.stT / 2.3, 0, 1) : 0, a = e * e * (3 - 2 * e) * 2.7 + (win ? 2.7 + Math.sin(T * 0.4) * 0.3 : 0);
+  V.cam.position.set(cpos.x + Math.sin(a) * z, y - a * 0.6, Math.cos(a) * z); V.cam.lookAt(cpos.x * 0.9, cpos.y + (win ? 1 : 1.75), a > 0.1 ? 0 : -9);
 }
 function entities(dt) {
   const s = V.scene, keep = new Set(); for (const f of G.foes) { let v = foes.get(f.id); if (!v) { v = new FoeView(f.k); foes.set(f.id, v); s.add(v.o); } if (f.y0 === undefined) f.y0 = f.y; v.update(f, dt, T); keep.add(f.id); } for (const [id, v] of foes) if (!keep.has(id)) { s.remove(v.o); foes.delete(id); }

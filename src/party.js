@@ -14,15 +14,15 @@ const START = { crumble: 6.4, sumo: 4 };
 export function partyLevel(g) {
   const q = GAMES[g], b = builder(q.w), L = b.L; L.arena = L.party = true;
   if (q.k === 'crumble') for (let i = 0; i < 9; i++) for (let j = 0; j < 6; j++) b.add({ t: 'pad', x: (i - 4) * 2.6, z: (j - 2.5) * 2.6, w: 2.5, l: 2.5, top: 0, h: 0.6, tl: j * 9 + i }); else if (q.k === 'sumo') b.add({ t: 'pad', x: 0, z: 0, r: DRUM, top: 0, h: 3, cyl: true, drum: 1 }); else b.box(0, -8, 24, 16, 0, { st: ['desk', 'stage', 'stone', 'tile', 'plank', 'sheet'][q.w], h: 2 });
-  b.cp(0, 0, -(START[q.k] || 6), START[q.k] || 6); if (!START[q.k]) L.bound = { x: RINK[0], z0: -RINK[1], z1: RINK[1] }; L.onFall = p => { p.y = -7; p.vy = 0; p.out = true; if (p.own !== false) req(p.id, 'pout'); }; return L;
+  b.cp(0, 0, -(START[q.k] || 6), START[q.k] || 6); if (!START[q.k]) L.bound = { x: RINK[0], z0: -RINK[1], z1: RINK[1] }; L.onFall = p => { p.y = -7; p.vy = 0; p.out = true; if (p.own !== false) req(p.id, 'pout', r2(G.time)); }; return L;
 }
 export function loadParty(g, cup, seed) {
   const L = G.L = partyLevel(g), q = GAMES[g]; prepare(L, seed); if (q.k === 'crumble' || q.k === 'sumo') L.clampP = () => { }; const clear = { sig: {}, pads: [], shots: [], foes: [], bul: [], puds: [], starGot: {}, stars: 0, pages: {} }; Object.assign(G, clear); L.arenas = []; L.touch = touch;
   G.party = { g, k: q.k, sc: [0, 0], st: 'set', t: 0, T: q.T || 0, rd: 0, seed, cup, it: [], cell: q.k === 'turf' ? new Array(CW * CH).fill(-1) : null, who: -1, pk: null, win: null }; place();
 }
 function place() { // both back to their corners
-  const P = G.party, L = G.L; for (const p of G.p) { p.cp = 0; L.respawn(p); Object.assign(p, { y: 0, z: 0, onG: true, wasG: true, out: false, stun: 0, dashT: 0, cd: 0, boost: 1, inv: 0, down: false, face: p.id ? -Math.PI / 2 : Math.PI / 2 }); delete p.tx; }
-  P.t0 = undefined; P.pk = P.k === 'hockey' ? { x: 0, z: 0, vx: 0, vz: 0 } : null; P.it = []; P.pot = null; P.who = -1; P.n = 0; G.bul = []; for (const e of L.el) if (e.t === 'pad') { e.on = true; delete e.cr; if (e.drum) e.hw = e.hd = DRUM; }
+  const P = G.party, L = G.L; for (const p of G.p) { p.cp = 0; L.respawn(p); Object.assign(p, { y: 0, z: 0, onG: true, wasG: true, out: false, outT: 0, dr: 0, hk: 0, hitS: 0, bt: 0, bg: null, jw: 0, ow: 0, stun: 0, dashT: 0, cd: 0, boost: 1, inv: 0, down: false, face: p.id ? -Math.PI / 2 : Math.PI / 2 }); delete p.tx; }
+  P.t0 = undefined; P.ow = 0; P.pk = P.k === 'hockey' ? { x: 0, z: 0, vx: 0, vz: 0 } : null; P.it = []; P.pot = null; P.who = -1; P.n = 0; G.bul = []; for (const e of L.el) if (e.t === 'pad') { e.on = true; delete e.cr; if (e.drum) e.hw = e.hd = DRUM; }
 }
 const other = i => 1 - i;
 
@@ -36,18 +36,18 @@ export function stepParty(dt) {
   if (P.k === 'sumo') { const e = L.el[0], t = P.st === 'go' ? G.time - P.t0 : 0; e.hw = e.hd = DRUM - clamp((t - 10) * 0.16, 0, 3.4); }
   for (const s of P.it) s.t += dt;
   if (P.pk && NETX.role === 'client') { const k = P.pk; k.x += k.vx * dt; k.z += k.vz * dt; if (k.nx !== undefined) { k.x += (k.nx - k.x) * Math.min(1, dt * 10); k.z += (k.nz - k.z) * Math.min(1, dt * 10); } }
-  for (const p of G.p) { p.boost = P.k === 'potato' && P.who === p.id ? 1.14 : 1; if (p.dashT <= 0) p.hitS = 0; }
+  for (const p of G.p) { p.ox = p.x; p.oz = p.z; p.boost = P.k === 'potato' && P.who === p.id ? 1.14 : 1; if (p.dashT <= 0) p.hitS = 0; }
 }
 function touch(p) { // my own player: bumping the other one, and being knocked out
   const P = G.party, q = G.p[other(p.id)]; if (P.st !== 'go' || p.out) return; const d = hyp(q.x - p.x, q.z - p.z);
   if (p.dashT > 0 && !p.hitS && !q.out && d < 1.5 && Math.abs(q.y - p.y) < 1.5) { p.hitS = 1; const l = d || 1; req(p.id, 'shove', r2((q.x - p.x) / l * 0.6 + Math.sin(p.face) * 0.4), r2((q.z - p.z) / l * 0.6 + Math.cos(p.face) * 0.4)); }
-  else if (d < 0.85 && d > 0.01 && !q.out && Math.abs(q.y - p.y) < 1.2) { p.x -= (q.x - p.x) / d * (0.85 - d) * 0.5; p.z -= (q.z - p.z) / d * (0.85 - d) * 0.5; } // can't stand inside each other
-  if (P.k === 'hand' && p.inv <= 0) for (let i = 0; i < handsOn(P); i++) { const a = handAt(P, i), c = Math.sin(a), s = Math.cos(a), al = p.x * c + p.z * s; if (al > 0.8 && al < 15 && Math.abs(p.x * s - p.z * c) < 0.55 && p.y < 0.55) { p.out = true; p.vy = 9; p.vx = -s * 9; p.vz = c * 9; p.stun = 1; req(p.id, 'pout'); return; } }
+  else if (!q.out && Math.abs(q.y - p.y) < 1.2) { const dx = q.ox - p.x, dz = q.oz - p.z, e = hyp(dx, dz); if (e < 0.85 && e > 0.01) { p.x -= dx / e * (0.85 - e) * 0.5; p.z -= dz / e * (0.85 - e) * 0.5; } } // can't stand inside each other
+  if (P.k === 'hand' && p.inv <= 0) for (let i = 0; i < handsOn(P); i++) { const a = handAt(P, i), c = Math.sin(a), s = Math.cos(a), al = p.x * c + p.z * s; if (al > 0.8 && al < 15 && Math.abs(p.x * s - p.z * c) < 0.55 && p.y < 0.55) { p.out = true; p.vy = 9; p.vx = -s * 9; p.vz = c * 9; p.stun = 1; req(p.id, 'pout', r2(G.time)); return; } }
 }
 const r2 = v => Math.round(v * 100) / 100;
 SKILL.party = p => { p.dashT = 0.19; p.cd = 0.85; p.hitS = 0; VIEW.sfx('dash'); }; // everybody gets the same dash here
 SKILL.hurt = who => { if (G.party.k === 'stars') drop(who, 2); };
-R.shove = (who, x, z) => { const P = G.party; if (!P || P.st !== 'go') return; const v = other(who); ev('shoved', v, x, z, P.k === 'sumo' ? 17 : 11); if (P.k === 'stars') drop(v, 3); if (P.k === 'potato' && P.who === who && P.cd <= 0) { P.cd = 0.9; ev('ppass', v); } };
+R.shove = (who, x, z) => { const P = G.party; if (!P || P.st !== 'go') return; const v = other(who), k = P.k === 'sumo' ? 17 : 11, clash = G.p[v].dashT > 0; ev('shoved', v, x, z, clash ? k * 0.8 : k); if (clash) ev('shoved', who, -x, -z, k * 0.8); else if (P.k === 'stars') drop(v, 3); if (P.k === 'potato' && P.who === who && P.cd <= 0) { P.cd = 0.9; ev('ppass', v); } };
 H.shoved = (v, x, z, k) => { const p = G.p[v]; if (ctl(v)) { p.vx = x * k; p.vz = z * k; p.vy = 5; p.onG = false; p.stun = 0.42; p.dashT = 0; } VIEW.sfx('boing'); VIEW.buzz(v, 60); VIEW.shake(0.2); VIEW.pop('BONK!', p.x, 2.4, p.z, 'gold'); VIEW.fx('hit', p.x, 0.9, p.z); };
 
 // ---------- Host: rounds and points ----------
@@ -66,7 +66,8 @@ H.ptime = t => { if (G.party) G.party.T = t; };
 H.ppt = (who, txt) => { const P = G.party; if (!P) return; if (who >= 0) P.sc[who]++; P.st = 'pt'; P.t = 0; VIEW.sfx(who >= 0 ? 'solve' : 'oops'); H.banner(txt || (who < 0 ? 'NOBODY!' : (who ? 'SMUDGE' : 'NIB') + ' GETS IT!'), 1.6); if (who >= 0) VIEW.fx('star', G.p[who].x, 2, G.p[who].z); };
 H.pover = who => { const P = G.party; if (!P) return; P.st = 'over'; P.win = who; if (P.cup && who >= 0) P.cup = { ...P.cup, wins: P.cup.wins.map((w, i) => w + (i === who ? 1 : 0)) }; H.clear(); };
 const point = who => { if (G.party.st === 'go') ev('ppt', who); };
-R.pout = who => { const P = G.party; if (!P || P.st !== 'go') return; const p = G.p[who], o = G.p[other(who)]; p.out = true; P.outs = P.outs || {}; if (P.k === 'hockey' || P.T > 0) { ev('pback', who); return; } if (o.out) return; point(other(who)); };
+R.pout = (who, t) => { const P = G.party; if (!P || P.st !== 'go') return; const p = G.p[who]; p.out = true; p.outT = t; if (P.T > 0) ev('pback', who); };
+function last(P, dt) { const [a, b] = G.p; if (!a.out && !b.out) { P.ow = 0; return; } P.ow = (P.ow || 0) + dt; if (P.ow > 0.3) point(!a.out ? 0 : !b.out ? 1 : Math.abs(a.outT - b.outT) < 0.05 ? -1 : a.outT > b.outT ? 0 : 1); }
 H.pback = who => { if (ctl(who)) G.L.respawn(G.p[who]); G.p[who].out = false; };
 
 const spot = (rnd = Math.random) => [r2((rnd() - 0.5) * 21), r2((rnd() - 0.5) * 13)];
@@ -85,15 +86,16 @@ const PLAY = {
     const [a, b] = G.p; if (P.cd <= 0 && hyp(a.x - b.x, a.z - b.z) < 1.25 && Math.abs(a.y - b.y) < 1.5) { P.cd = 0.9; ev('ppass', other(P.who)); } if (P.fuse <= 0) { const w = P.who; P.last = w; ev('pboom', w); point(other(w)); }
   },
   crumble(P, dt) {
+    last(P, dt); if (P.st !== 'go') return;
     for (const p of G.p) if (p.onG && !p.out) { const e = G.L.el[p.gid]; if (e && e.t === 'pad' && e.cr === undefined) ev('pcrack', e.i, r2(G.time)); }
     P.n += dt; if (P.n > 14) { P.n = 13.4; const l = G.L.el.filter(e => e.t === 'pad' && e.cr === undefined); if (l.length) ev('pcrack', l[Math.floor(Math.random() * l.length)].i, r2(G.time + 0.4)); }
   },
-  hand() { }, sumo() { },
+  hand: last, sumo: last,
   hockey(P, dt) {
     const k = P.pk; k.x += k.vx * dt; k.z += k.vz * dt; const f = Math.exp(-dt * 0.55); k.vx *= f; k.vz *= f;
     if (Math.abs(k.z) > RINK[1] - 0.6) { k.z = Math.sign(k.z) * (RINK[1] - 0.6); k.vz *= -0.88; sfx('tink'); } const gate = Math.abs(k.z) < GOAL - 0.3; if (!gate && Math.abs(k.x) > RINK[0] - 0.6) { k.x = Math.sign(k.x) * (RINK[0] - 0.6); k.vx *= -0.88; sfx('tink'); }
     if (Math.abs(k.x) > RINK[0] + 0.5) { point(k.x > 0 ? NIB : SMUDGE); return; }
-    P.odd = !P.odd; for (const p of P.odd ? G.p : [G.p[1], G.p[0]]) { const dx = k.x - p.x, dz = k.z - p.z, d = hyp(dx, dz) || 0.01; if (d < 1.35 && p.y < 1) { const nx = dx / d, nz = dz / d, pow = p.dashT > 0 ? 17 : 4.5, along = Math.max(0, k.vx * nx + k.vz * nz); k.x = p.x + nx * 1.36; k.z = p.z + nz * 1.36; const v = Math.max(along, pow + Math.max(0, p.vx * nx + p.vz * nz) * (p.dashT > 0 ? 0.2 : 1.05)); k.vx = nx * v + k.vx * 0.15; k.vz = nz * v + k.vz * 0.15; if (!(p.hk > G.time)) { p.hk = G.time + 0.15; sfx(p.dashT > 0 ? 'hit' : 'crumb'); } } }
+    for (const p of Math.random() < 0.5 ? G.p : [G.p[1], G.p[0]]) { const dx = k.x - p.x, dz = k.z - p.z, d = hyp(dx, dz) || 0.01; if (d < 1.35 && p.y < 1) { const nx = dx / d, nz = dz / d, pow = p.dashT > 0 ? 17 : 4.5, along = Math.max(0, k.vx * nx + k.vz * nz); k.x = p.x + nx * 1.36; k.z = p.z + nz * 1.36; const v = Math.max(along, pow + Math.max(0, p.vx * nx + p.vz * nz) * (p.dashT > 0 ? 0.2 : 1.05)); k.vx = nx * v + k.vx * 0.15; k.vz = nz * v + k.vz * 0.15; if (!(p.hk > G.time)) { p.hk = G.time + 0.15; sfx(p.dashT > 0 ? 'hit' : 'crumb'); } } }
     const s = hyp(k.vx, k.vz); if (s > 25) { k.vx *= 25 / s; k.vz *= 25 / s; }
   }
 };

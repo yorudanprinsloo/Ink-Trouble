@@ -310,13 +310,20 @@ function botAdv(p, q, dt) {
 }
 
 // ---------- What the partner tells you: clues that sit on their side ----------
-const SHAPE = ['red circle', 'gold star', 'blue square', 'green triangle'];
+const SHAPE = ['red circle', 'gold star', 'blue square', 'green triangle'], FOODS = ['tomato', 'carrot', 'fish', 'mushroom'], DOTAT = ['near left', 'near middle', 'near right', 'middle left', 'centre', 'middle right', 'far left', 'far middle', 'far right'];
 export function cpuSays(i) {
   if (NETX.role !== 'local' || G.kind !== 'adv' || !G.L) return '';
   const p = G.p[i], who = i ? 'Nib' : 'Smudge';
   for (const e of G.L.el) {
     if (e.t === 'keys' && e.who === i && !sig(e.sig) && Math.abs(p.z - e.z) < 6 && Math.abs(p.y - e.top) < 4) return `${who} reads your tune: ${e.seq.slice(e.prog).map(k => SHAPE[k]).join(', ')}.`;
     if (e.t === 'dial' && !sig(e.sig) && p.y > e.y - 6 && -p.z > 64 && -p.z < 84) return e.val[i] === e.tgt[i] ? `That's it! Step off the button and leave your hand at ${e.tgt[i] % 12 || 12}.` : `${who} says: hold your button until the ${i ? 'LONG' : 'SHORT'} hand points at ${e.tgt[i] % 12 || 12}, then step off.`;
+  }
+  const near2 = (e, r = 8) => Math.abs(p.z - e.z) < r && Math.abs(p.y - (e.top ?? e.y)) < 6;
+  for (const e of G.L.el) if (!sig(e.sig)) {
+    if (e.t === 'soup' && near2(e, 12)) { const q = e.seq[e.prog]; return !q ? '' : q[0] === i ? `${who} says: now YOU throw in the ${FOODS[q[1]]}.` : `${who} throws the next one in. Wait for your turn.`; }
+    if (e.t === 'shelf' && e.who === i && near2(e)) return `${who} says: it is toy number ${e.want[e.rd] + 1} from the left.`;
+    if (e.t === 'dots' && e.who === i && near2(e, 10)) return `${who} says: now the ${DOTAT[e.seq[e.prog]]} dot.`;
+    if ((e.t === 'shelf' || e.t === 'dots') && e.who !== i && near2(e, 10)) return `${who} is working out the picture on your board. Hang on!`;
   }
   // the partner's own tune: they can work it out from the board on your side
   for (const e of G.L.el) if (e.t === 'keys' && e.who !== i && !sig(e.sig) && -p.z > -e.z - 8 && Math.abs(p.z - e.z) < 8 && Math.abs(p.y - e.top) < 4) return `${who} is playing the tune on your board. Hang on for the door!`;

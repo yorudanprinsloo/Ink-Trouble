@@ -40,7 +40,7 @@ const CH = { daily: { t: 'Daily Doodle', p: ['page', 1] }, rush: { t: 'Doodle Ru
 const PANE = {
   story() {
     const w = Math.floor(HUB.chap / 3), pg = [0, 1, 2].filter(k => pageGot(w * 3 + k)).length;
-    return `<h2>${nice(WORLDS[w])}<small>${'▮'.repeat(pg)}${'▯'.repeat(3 - pg)} pages</small></h2><div class="chs">${[0, 1, 2].map(j => { const i = w * 3 + j, r = save.get('rank' + i, 0), t = save.get('time' + i, 0), k = STAGES[i].k; return `<button class="ch${i === HUB.chap ? ' sel' : ''}" data-c="${i}"><small>${k === 'fly' ? 'Flight' : KIND[j]}${t ? ' · best ' + mmss(t) : ''}</small><b>${nice(STAGES[i].name)}</b><i class="rk r${r}">${r ? RANKS[r] : save.get('done' + i, 0) ? '★' : ''}</i></button>`; }).join('')}</div>`;
+    return `<h2>${nice(WORLDS[w])}<small>Lost pages ${pg}/3</small></h2><div class="chs">${[0, 1, 2].map(j => { const i = w * 3 + j, r = save.get('rank' + i, 0), t = save.get('time' + i, 0), k = STAGES[i].k; return `<button class="ch${i === HUB.chap ? ' sel' : ''}" data-c="${i}"><small>${k === 'fly' ? 'Flight' : KIND[j]}${t ? ' · best ' + mmss(t) : ''}</small><b>${nice(STAGES[i].name)}</b><i class="rk r${r}">${r ? RANKS[r] : save.get('done' + i, 0) ? '★' : ''}</i></button>`; }).join('')}</div>`;
   },
   party: () => `<div class="gs">${[...GAMES.map((g, i) => [i, nice(g.name), PICO[g.k]]), [7, 'Ink Cup', ['cup', 1]]].map(([i, t, p]) => `<button class="gm${i === HUB.g ? ' sel' : ''}" data-g="${i}">${pic(p)}<b>${t}</b></button>`).join('')}</div>`,
   chal() {
@@ -49,7 +49,7 @@ const PANE = {
   },
   dress() {
     const s = HUB.sub, l = lookOf(HUB.who), cur = String(l[s] ?? (s === 'col' ? 0 : '')), keys = s === 'col' ? COLS[HUB.who].map((_, i) => String(i)) : ['', ...Object.keys(shelf[s])];
-    return `<div class="seg subs">${[['hat', 'Hats'], ['col', 'Colours'], ['trail', 'Trails'], ['charm', 'Charms']].map(([k, t]) => `<button data-s="${k}" class="${k === s ? 'sel' : ''}">${t}</button>`).join('')}${NETX.role === 'local' ? `<button data-w="${1 - HUB.who}" class="who">${nice(NAMES[1 - HUB.who])} &#8646;</button>` : ''}</div><div class="its${s === 'charm' ? ' cm' : ''}">${keys.map(k => {
+    return `<div class="seg subs">${[['hat', 'Hats'], ['col', 'Colours'], ['trail', 'Trails'], ['charm', 'Charms']].map(([k, t]) => `<button data-s="${k}" class="${k === s ? 'sel' : ''}">${t}</button>`).join('')}${NETX.role === 'local' ? `<button data-w="${1 - HUB.who}" class="who${HUB.who}">${nice(NAMES[1 - HUB.who])} &#8250;</button>` : ''}</div><div class="its${s === 'charm' ? ' cm' : ''}">${keys.map(k => {
       const got = owned(s, k), on = cur === k, sel = HUB.pick === k, c = s === 'col' && COLS[HUB.who][k], tr = s === 'trail' && k && TRAILS[k];
       const art = !k && s !== 'col' ? '<u class="none"></u>' : c ? `<u class="dot" style="background:#${c[1].toString(16).padStart(6, '0')};border-color:#${c[3].toString(16).padStart(6, '0')}"></u>` : tr ? `<u class="tr">${[0, 1, 2, 3, 4].map(i => `<s style="background:#${tr.c[i % tr.c.length].toString(16).padStart(6, '0')}"></s>`).join('')}</u>` : s === 'charm' ? pic(CPIC[k]) : pic(['hat', k]);
       const nm = !k && s !== 'col' ? 'None' : c ? c[0] : shelf[s][k].t; return `<button class="it${on ? ' on' : ''}${sel ? ' sel' : ''}${got ? '' : ' no'}" data-i="${k}" aria-label="${nm}">${art}<b>${on ? '✓' : got ? '' : boss(s, k) !== undefined ? '?' : '★' + price(s, k)}</b>${s === 'charm' ? `<span>${nm}</span>` : ''}</button>`;

@@ -1,6 +1,6 @@
 // Level machinery: signals, moving pieces, ink drawings, pencil walls, puzzles, ambushes.
 // The host decides signals; both phones move the pieces themselves so rides feel smooth.
-import { G, H, R, HITS, VIEW, ev, req, ctl, isHost, clamp, lerp, approach, hyp, insideTop, hurtMe, sfx, fx, pop, NAMES, NIB, SMUDGE } from './core.js';
+import { G, H, R, HITS, VIEW, ev, req, ctl, isHost, clamp, lerp, approach, hyp, insideTop, hurtMe, sfx, fx, pop, perk, NAMES, NIB, SMUDGE } from './core.js';
 import { ADV, arenaLevel, prepare, keyX, toyX, dotAt, near } from './levels.js';
 import { kitchen, attic, blank } from './levels2.js';
 import { spawnFoe } from './foes.js';
@@ -61,7 +61,7 @@ function touch(p, dt) {
   for (const e of L.el) {
     if (e.t === 'bounce') { if (p.vy <= 0 && on(e.when) && near(p, e, e.r) && Math.abs(p.y - e.top) < 0.35) { p.vy = e.v; p.onG = false; p.coy = 0; p.padOk = true; VIEW.sfx('boing'); VIEW.fx('dust', p.x, p.y, p.z); e.sq = 1; } }
     else if (e.t === 'launch') { const s = on(e.sig); if (s && !(e.was && e.was[p.id]) && near(p, e, e.r) && Math.abs(p.y - e.top) < 0.5) { p.vx = e.v[0]; p.vy = e.v[1]; p.vz = e.v[2]; p.fly = true; p.onG = false; p.wasG = false; p.gid = -1; p.coy = 0; p.dashT = 0; p.face = Math.atan2(p.vx, p.vz); VIEW.sfx('launch'); VIEW.pop('WHEEE!', p.x, p.y + 2, p.z, 'gold'); } (e.was = e.was || {})[p.id] = s; }
-    else if (e.t === 'star') { if (!G.starGot[e.i] && Math.abs(p.y + 0.8 - e.y) < 1.3 && near(p, e, 1.1)) { G.starGot[e.i] = 1; VIEW.sfx('coin'); VIEW.fx('star', e.x, e.y, e.z); req(p.id, 'star', e.i); } }
+    else if (e.t === 'star') { const m = perk(p.id, 'magnet'); if (!G.starGot[e.i] && Math.abs(p.y + 0.8 - e.y) < 1.3 + m && near(p, e, 1.1 + m * 1.7)) { G.starGot[e.i] = 1; VIEW.sfx('coin'); VIEW.fx('star', e.x, e.y, e.z); req(p.id, 'star', e.i); } }
     else if (e.t === 'page') { if (!G.pages[e.n] && Math.abs(p.y + 0.8 - e.y) < 1.5 && near(p, e, 1.2)) { G.pages[e.n] = 1; req(p.id, 'page', e.n); } }
     else if (p.down) continue;
     else if (e.t === 'fire') { if (e.k > 0.6 && p.y < e.top + 2.1 && p.y > e.top - 0.5 && Math.abs(p.x - e.x) < e.hw && Math.abs(p.z - e.z) < e.hd) hurtMe(p, 0, p.z > e.z ? 1 : -1); }

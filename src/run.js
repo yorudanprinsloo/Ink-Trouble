@@ -1,6 +1,6 @@
 // Escape runs: a three-lane sprint with the world's boss right behind you. The road splits
 // in places, and then what you grab on your side opens the gates on your partner's side.
-import { G, H, R, HITS, VIEW, ev, req, ctl, clamp, approach, rng, sfx, pop, perk, DIFF, NIB, SMUDGE, NETX } from './core.js';
+import { G, H, R, HITS, VIEW, ev, req, ctl, clamp, approach, rng, sfx, pop, perk, runHp, lostHeart, DIFF, NIB, SMUDGE, NETX } from './core.js';
 
 // Rows are three lanes. B crate (dodge), R hurdle (jump), P pink blob (dodge, or Smudge rubs
 // it out), * star, ^ high star, . nothing. WALL = Smudge rubs, GAP = Nib bridges, BOSS = he
@@ -43,7 +43,7 @@ function lay(r, rows) { // put rows on the road, starting at r.z
 }
 export function loadRun(i, seed) { // with a seed: endless, made up as you go
   const end = seed !== undefined; G.L = null;
-  const r = G.run = { i, d: 0, sp: 12, ob: [], splits: [], bosses: [], looks: [], z: 30, end: 0, lives: DIFF[G.diff].run + (end ? -1 : 0), max: DIFF[G.diff].run, close: 0, t: 0, i0: 0, endless: end, n: 0 };
+  const r = G.run = { i, d: 0, sp: 12, ob: [], splits: [], bosses: [], looks: [], z: 30, end: 0, lives: runHp() + (end ? -1 : 0), max: runHp(), close: 0, t: 0, i0: 0, endless: end, n: 0 };
   if (end) { r.end = Infinity; r.rnd = rng(seed); r.w0 = i; grow(r, 260); } else { lay(r, RUNS[i].c); r.end = r.z + 12; }
   G.p.forEach((p, k) => { p.lane = k ? 1 : -1; p.rx = p.lane * LW; p.ry = p.rvy = 0; p.cd = 0; });
 }
@@ -117,8 +117,8 @@ function runner(p, inp, dt, pd) {
 }
 const mark = (o, p) => { (o.got = o.got || {})[p.id] = 1; };
 const WHY = { wall: ['SMUDGE HAS TO RUB THAT OUT!', 'RUB WALLS OUT EARLY!'], gap: ['BRIDGE PITS EARLY!', 'NIB HAS TO BRIDGE THAT!'], gate: ['SMUDGE MISSED YOUR KEY!', 'NIB MISSED YOUR KEY!'], doors: ['GO THROUGH THE GOLD DOOR!', 'GO THROUGH THE PINK DOOR!'], hang: ['STAY LOW UNDER LAMPS!', 'STAY LOW UNDER LAMPS!'], roller: ['JUMP THE ROLLING PIN!', 'JUMP THE ROLLING PIN!'] };
-function crash(p, why) { if (p.inv > 0 || G.st !== 'play') return; p.inv = 1.5; if (WHY[why]) VIEW.pop(WHY[why][p.id], p.x, 3.4, -2, 'cream'); req(p.id, 'rcrash'); }
-R.rcrash = who => { if (G.st !== 'play') return; const r = G.run; if (r.lastC && G.time - r.lastC < 0.5) return; r.lastC = G.time; G.hits[who]++; ev('rouch', who, r.lives - 1); if (r.lives <= 0) ev('lose'); };
+function crash(p, why) { if (p.inv > 0 || G.st !== 'play') return; p.inv = 1.5 + 0.9 * perk(p.id, 'tough'); if (WHY[why]) VIEW.pop(WHY[why][p.id], p.x, 3.4, -2, 'cream'); req(p.id, 'rcrash'); }
+R.rcrash = who => { if (G.st !== 'play') return; const r = G.run; if (r.lastC && G.time - r.lastC < 0.5) return; r.lastC = G.time; G.hits[who]++; ev('rouch', who, lostHeart(r.lives - 1)); if (r.lives <= 0) ev('lose'); };
 H.rouch = (who, l) => { const r = G.run, p = G.p[who]; r.lives = l; r.close = 1; VIEW.sfx('hurt'); VIEW.shake(0.6); VIEW.buzz(who, 90); VIEW.pop('POW!', p.x, p.ry + 2, 0, 'red'); VIEW.fx('hit', p.x, p.ry + 1, 0); };
 R.ro = (who, i) => { if (i === undefined || i === null) return; const o = G.run.ob[i]; if (o && !o.done) ev('rdone', i, who); };
 // Both friends on a pair of pads in the same moment: a heart back, or stars when you have them all

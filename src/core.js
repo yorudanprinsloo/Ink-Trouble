@@ -27,7 +27,10 @@ export const G = {
 export const perk = (i, k) => G.perk[i][k] || 0;
 // Filling the SUPER button. Whoever has the charm for it helps the most.
 export const gainSup = n => { G.sup = Math.min(100, G.sup + n * (1 + 0.35 * Math.max(perk(0, 'super'), perk(1, 'super')))); };
-export const maxHp = i => G.mut.glass ? 1 : DIFF[G.diff].hp + perk(i, 'heart');
+// In escapes the two of you share the hearts, so both spare hearts count. A second wind saves the last one.
+export const runHp = () => DIFF[G.diff].run + perk(0, 'heart') + perk(1, 'heart');
+export const lostHeart = l => { const p = l < 1 && G.p.find(q => q.winds < perk(q.id, 'wind')); if (!p) return l; p.winds++; pop('SECOND WIND!', 0, 5, -3, 'gold'); sfx('revive'); return 2; };
+export const maxHp = i => G.mut.glass ? 2 : DIFF[G.diff].hp + perk(i, 'heart');
 // role: 'local' (solo, the computer plays your partner), 'host' or 'client'.
 export const NETX = { role: 'local', me: 0, out: [], sendReq: () => { } };
 export const LOCAL = { active: 0 }; // solo: which friend is mine
@@ -106,7 +109,7 @@ export function movePlayer(p, inp, dt) {
   }
   p.jb = inp.jp ? 0.14 : p.jb - dt; p.coy = p.onG ? 0.11 : p.coy - dt;
   if (p.jb > 0 && p.coy > 0 && !p.fly) { p.vy = JV; p.jb = p.coy = 0; p.onG = false; VIEW.sfx('jump', p.id); VIEW.fx('dust', p.x, p.y, p.z); }
-  if (inp.sk && p.cd <= 0 && !p.fly) useSkill(p);
+  if (inp.sk && p.cd <= 0 && !p.fly && !(p.stun > 0)) useSkill(p);
   if (p.dashT <= 0) p.vy = Math.max(-26, p.vy - GR * (G.mut.moon && !p.fly ? 0.6 : 1) * dt * (!inp.j && p.vy > 0 && !p.fly ? 1.9 : 1));
   const oy = p.y;
   p.x += p.vx * dt; p.z += p.vz * dt;
@@ -120,7 +123,7 @@ export function movePlayer(p, inp, dt) {
   let land = null;
   for (const s of sol) {
     if (!s.on || !insideTop(s, p.x, p.z, 0.2)) continue;
-    if (p.vy <= 0 && oy >= s.top - 0.45 && p.y <= s.top + 0.02) { if (!land || s.top > land.top) land = s; }
+    if (p.vy <= 0 && oy >= s.top - 0.45 && p.y <= s.top + 0.02) { if (!land || s.top > land.top || s.t === 'pad' && hyp(p.x - s.cx, p.z - s.cz) < hyp(p.x - land.cx, p.z - land.cz)) land = s; }
     else if (p.vy > 0 && oy + PH <= s.bot + 0.05 && p.y + PH > s.bot) { p.vy = 0; p.y = s.bot - PH; }
   }
   if (land) {
