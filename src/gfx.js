@@ -120,6 +120,7 @@ export class Hose {
   }
 }
 // ---------- Flat pictures (tune boards, tiles, markers) ----------
+if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); }; // iPhones on iOS 15 don't have it
 export function paint(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); f(x, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.redraw = f2 => { x.clearRect(0, 0, w, h); f2(x, w, h); t.needsUpdate = true; }; return t; }
 export const SYM = ['#d8432f', '#e9ab2e', '#3f78c4', '#4e9a55'];
 export function sym(x, k, cx, cy, r, dim) {

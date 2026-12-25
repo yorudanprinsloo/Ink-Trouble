@@ -97,6 +97,7 @@ export const SFX = {
   tick(id, t) { AU.tone(1500, 0.03, 'square', 0.06, 0, t); AU.tone(900, 0.04, 'square', 0.05, 0, t + 0.02); },
   spawn(id, t) { AU.noise(0.25, 0.12, 2200, 'bandpass', 0, t, 4); AU.tone(240, 0.25, 'sine', 0.06, 0, t, 520); },
   poof(id, t) { AU.noise(0.2, 0.2, 700, 'lowpass', 0, t); AU.tone(620, 0.16, 'sine', 0.09, 0, t, 160); },
+  toot(id, t) { for (const q of [0, 0.2]) [587, 740, 880].forEach(f => AU.tone(f, q ? 0.45 : 0.13, 'triangle', 0.075, 0, t + q, f * 0.97)); },
   blare(id, t) { [196, 247, 294].forEach(f => AU.tone(f, 0.5, 'sawtooth', 0.06, 0, t, f * 0.94)); AU.tone(70, 0.4, 'sine', 0.2, 0, t, 40); },
   fanfare(id, t) { [523, 523, 523, 698, 880, 784, 1046].forEach((f, i) => AU.tone(f, i > 4 ? 0.4 : 0.14, 'square', 0.06, 0, t + [0, 0.12, 0.24, 0.36, 0.52, 0.7, 0.84][i])); },
   key0(id, t) { AU.tone(523, 0.5, 'triangle', 0.16, 0, t); }, key1(id, t) { AU.tone(659, 0.5, 'triangle', 0.16, 0, t); }, key2(id, t) { AU.tone(784, 0.5, 'triangle', 0.16, 0, t); }, key3(id, t) { AU.tone(1046, 0.5, 'triangle', 0.16, 0, t); },
