@@ -1,5 +1,5 @@
 // Stage flow and the 60-a-second step.
-import { G, H, R, NETX, VIEW, ev, req, ctl, isHost, movePlayer, stepPads, stepShots, fireAt, hostRevive, resetPlayers, DIFF, HITS, clamp, hyp, NIB, SMUDGE, SPD, solids } from './core.js';
+import { LOCAL, G, H, R, NETX, VIEW, ev, req, ctl, isHost, movePlayer, stepPads, stepShots, fireAt, hostRevive, resetPlayers, DIFF, HITS, clamp, hyp, NIB, SMUDGE, SPD, solids } from './core.js';
 import { loadAdv, loadArena, stepEls, hostAdv, elTargets, snapAdv, applyAdv } from './adv.js';
 import { hostFoes, foeTouch, foeTarget, clientFoes, snapFoes, applyFoes } from './foes.js';
 import { stepBul, bulTouch, bulTarget } from './bullets.js';
@@ -7,7 +7,7 @@ import { startBoss, hostBoss, cosBoss, bossTarget, floodTouch, snapBoss, applyBo
 import { loadRun, stepRun, snapRun, applyRun, bossOn, LW } from './run.js';
 import { STAGES, STORY } from './story.js';
 
-export const LOCAL = { active: 0 };
+export { LOCAL };
 export const onState = { fn() { } };
 const setSt = s => { G.st = s; G.stT = 0; onState.fn(s); };
 

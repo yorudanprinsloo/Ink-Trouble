@@ -2,9 +2,10 @@
 // levels2.js uses. world.js asks here for anything it does not know itself.
 import { THREE, C, Kit, g, meshOf, paint, sym, toon, ghostMat } from './gfx.js';
 import { keyX, toyX, dotAt } from './levels.js';
-import { G } from './core.js';
+import { G, NETX } from './core.js';
 import { on } from './adv.js';
-import { seen, badge } from './world.js';
+import { seen, badge, sprite } from './world.js';
+import { CUPX, CUPZ, SPOTZ } from './boss2.js';
 
 const MINT = 0x9fd3c0, MINTD = 0x2f6f70, CHROME = 0xc3ccd2, STEEL = 0x3b4252, PLUM = 0x6a4a7c, PLUMD = 0x3e2a52, SUN = 0xf6c945, MOON = 0x5a63b8;
 export const FOOD = ['#d8432f', '#ee8a2c', '#5a9fd4', '#c9a06a'], FOODN = ['tomato', 'carrot', 'fish', 'mushroom'];
@@ -127,6 +128,7 @@ export const MAKE = {
   dots(v, e) {
     const show = seen(1 - e.who), pic = [[0, 1, 2, 5, 8, 7, 6, 3]]; e.seq.forEach((c, i) => { const [x, z] = dotAt(e, c), t = paint(128, 128, q => { q.fillStyle = '#1c1822'; q.beginPath(); q.arc(64, 64, 58, 0, 7); q.fill(); q.fillStyle = show ? '#fff3d6' : '#8f8a9c'; q.font = '84px Ranchers, Georgia'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(show ? i + 1 : '?', 64, 70); }), m = new THREE.Mesh(new THREE.CircleGeometry(0.72, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.set(x, e.top + 0.03, z); v.o.add(m); v.dyn.push(tt => { const s = e.lit && e.lit.k === c && G.time - e.lit.t < 0.5; m.material.color.set(i < e.prog ? 0xf0b13c : s ? 0xff8070 : 0xffffff); m.scale.setScalar(i === e.prog && show ? 1.08 + 0.08 * Math.sin(tt * 6) : 1); }); if (i) { const [px, pz] = dotAt(e, e.seq[i - 1]), L = Math.hypot(x - px, z - pz), ln = new Kit().add(g.box(0.2, 0.05, L, 0.02), e.who ? C.pinkD : C.goldD, 0, 0, 0, { noline: 1, g: 0 }).mesh({ line: false, shadow: false }); ln.position.set((x + px) / 2, e.top + 0.02, (z + pz) / 2); ln.rotation.y = Math.atan2(x - px, z - pz); v.o.add(ln); v.dyn.push(() => { ln.visible = i < e.prog; }); } }); void pic;
   },
+  strip(v, e) { const k = new Kit(); SLAB.sheet(k, 0, 0, 0, e.w, 0.6, e.l); const m = k.mesh(), d = dashed(e.w, 0.6, e.l, C.navy2); for (const q of [m, d]) { q.position.set(e.x, e.top, e.z); v.o.add(q); } v.dyn.push((t, dt) => { e.pk = e.on ? Math.min(1, (e.pk ?? 1) + dt * 4) : 0; m.visible = e.on; m.scale.set(1, 1, e.pk); const w = e.warn > G.time; m.position.x = e.x + (w ? Math.sin(t * 60) * 0.07 : 0); m.position.y = e.top - (w ? 0.05 : 0); d.visible = !e.on; }); },
   page(v, e) { const m = new Kit().add(g.box(0.9, 1.15, 0.05, 0.02), 0xfffbee, 0, 0, 0, { g: 0 }); for (let i = 0; i < 4; i++) m.add(g.box(0.6 - (i % 2) * 0.15, 0.05, 0.07, 0.01), i ? 0x8fb4d8 : C.red, 0, 0.36 - i * 0.2, 0, { noline: 1 }); const q = m.mesh(); v.o.add(q); v.dyn.push(t => { q.visible = !G.pages[e.n]; q.position.set(e.x, e.y + Math.sin(t * 2) * 0.12, e.z); q.rotation.y = t * 1.6; }); }
 };
 export function toy([c, s, h]) {
@@ -134,6 +136,40 @@ export function toy([c, s, h]) {
   const top = s === 2 ? 0.98 : s ? 0.92 : 0.95; if (h === 1) { k.add(g.cyl(0.33, 0.28, 0.2, 12), C.gold, 0, top + 0.08, 0); for (let i = 0; i < 5; i++) k.add(g.cone(0.09, 0.28, 6), C.gold, Math.sin(i * 1.257) * 0.28, top + 0.28, Math.cos(i * 1.257) * 0.28); } if (h === 2) k.add(g.cyl(0.42, 0.42, 0.06, 16), C.ink, 0, top + 0.02, 0).add(g.cyl(0.27, 0.24, 0.42, 14), C.ink, 0, top + 0.24, 0).add(g.cyl(0.275, 0.26, 0.1, 14), C.red, 0, top + 0.12, 0, { noline: 1 }); return k.mesh();
 }
 // ---------- Bullets ----------
+const swirl = c => [[C.red, SUN], [0x3f78c4, C.white], [0x4e9a55, SUN], [C.pink, 0x6a4a7c]][c % 4];
 export const BUL2 = {
+  lid(q) { q.add(g.lathe([[1, 0], [0.98, 0.14], [0.62, 0.38], [0, 0.46]], 24), C.red).add(g.tor(0.98, 0.09, Math.PI * 2, 24, 6), C.gold, 0, 0.03, 0, { rx: Math.PI / 2 }).add(g.cyl(0.12, 0.16, 0.3, 10), C.gold, 0, 0.58, 0).add(g.sph(0.2, 10, 8), C.gold, 0, 0.8, 0).add(g.box(1.5, 0.06, 0.16, 0.02), C.cream, 0, 0.4, 0, { noline: 1 }); },
+  slice(q) { q.add(g.box(1.5, 1.5, 0.36, 0.3), 0xa9622b).add(g.box(1.2, 1.2, 0.42, 0.25), 0xf0c98a, 0, 0, 0, { noline: 1, g: 0.05 }).add(g.sph(0.42, 10, 8), C.red, 0, 0, 0.18, { s: [1.2, 0.8, 0.2], noline: 1 }); },
+  card(q, b) { q.add(g.box(1.3, 0.08, 1.8, 0.03), b.pink ? 0xf9c3cd : C.cream).add(b.pink ? g.heart(0.4, 0.02) : g.star(0.42, 0.02), b.pink ? C.redD : C.navy2, 0, 0.06, 0, { rx: -Math.PI / 2, noline: 1, g: 0 }); },
+  marble(q, b) { const [c, d] = swirl(b.c || 0); q.add(g.sph(1, 18, 12), c).add(g.tor(0.98, 0.1, Math.PI * 2, 22, 5), d, 0, 0, 0, { rx: 0.9, noline: 1 }).add(g.tor(0.98, 0.07, Math.PI * 2, 22, 5), d, 0, 0, 0, { rx: 1.8, ry: 0.4, noline: 1 }).add(g.sph(0.2, 6, 5), C.white, -0.4, 0.62, 0.62, { noline: 1 }); },
   puff(q, b) { const c = b.pink ? 0xf5b3bf : 0x8a8698; q.add(g.sph(0.8, 10, 8), c).add(g.sph(0.55, 8, 6), c, 0.6, 0.2, 0.1).add(g.sph(0.5, 8, 6), c, -0.55, -0.1, 0.2).add(g.sph(0.45, 8, 6), c, 0, 0.5, -0.4); for (let i = 0; i < 5; i++) q.add(g.box(0.14, 0.14, 0.14, 0.03), C.ink, Math.sin(i * 2.4) * 0.75, Math.cos(i * 1.7) * 0.5, Math.cos(i * 2.4) * 0.75, { noline: 1 }); }
 };
+// Things made of several parts
+const redMat = o => new THREE.MeshBasicMaterial({ color: C.red, transparent: true, opacity: o, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
+const strip = (w, l, o = 0.3) => new THREE.Mesh(new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2), redMat(o));
+export const WHOLE = {
+  flame(b) { const o = new THREE.Object3D(), m = strip(b.r * 2, b.r * 2), k = new Kit(); o.m = m; m.position.y = 0.04; for (let i = 0; i < 9; i++) { const x = (i % 3 - 1) * b.r * 0.62, z = (Math.floor(i / 3) - 1) * b.r * 0.62; k.add(g.cone(0.55, 2.3, 8), 0xf0602c, x, 1.15, z, { g: -0.5 }).add(g.cone(0.32, 1.5, 7), 0xffd25a, x, 0.8, z + 0.26, { noline: 1, g: 0 }); } o.f = k.mesh({ mat: glow, shadow: false }); const r = new Kit().add(g.tor(b.r * 0.8, 0.09, Math.PI * 2, 26, 5), 0xff7a3a, 0, 0.05, 0, { rx: Math.PI / 2, noline: 1, g: 0 }).add(g.tor(b.r * 0.45, 0.09, Math.PI * 2, 20, 5), 0xff7a3a, 0, 0.05, 0, { rx: Math.PI / 2, noline: 1, g: 0 }).mesh({ line: false, shadow: false, mat: glow }); o.r = r; o.add(m, o.f, r); return o; },
+  tea() { const o = new THREE.Object3D(), k = new Kit().add(g.box(1.3, 0.3, 27, 0.1), 0x9a5a2c, 0, 0.16, 14.5); for (let i = 0; i < 12; i++) k.add(g.sph(0.32, 8, 6), 0xe8cfa4, (i % 2 ? 1 : -1) * 0.55, 0.28, 2 + i * 2.2, { s: [1, 0.5, 1.6], noline: 1 }); k.add(g.sph(1.3, 14, 8), 0x9a5a2c, 0, 0.1, 1, { s: [1, 0.35, 1] }); o.a = k.mesh(); o.b = strip(0.5, 27, 0.4); o.b.position.set(0, 0.05, 14.5); o.add(o.a, o.b); return o; },
+  punch() { const o = new THREE.Object3D(); o.m = strip(2.6, 21, 0.28); o.m.position.set(0, 0.05 - 1.1, 11.5); const k = new Kit().add(g.sph(1.25, 16, 12), C.red, 0, 0, 0, { s: [1, 1, 1.15] }).add(g.sph(0.55, 10, 8), C.red, -1.05, 0.15, -0.1, { s: [0.9, 1, 1.3] }).add(g.cyl(0.85, 0.95, 0.7, 16), C.cream, 0, 0, -1.35, { rx: Math.PI / 2 }).add(g.box(0.7, 0.1, 0.1, 0.02), C.cream, 0.1, 0.9, 0.72, { rx: 0.5, noline: 1 }); o.g = k.mesh(); const rg = new Kit().add(g.tor(0.62, 0.13, Math.PI * 2, 16, 6), C.greyL, 0, 0, 0, { rx: 0.35 }).geo(); o.s = Array.from({ length: 16 }, () => { const q = meshOf(rg); o.add(q); return q; }); o.add(o.m, o.g); return o; },
+  sweep() { const o = new THREE.Object3D(), k = new Kit().add(g.box(30, 0.95, 1, 0.12), 0xf6f1e4, 0, 0.5, 0); for (let i = -4; i <= 4; i++) k.add(g.box(0.9, 0.97, 1.03, 0.05), i % 2 ? C.ink : C.pink, i * 3.3, 0.5, 0, { noline: 1 }); o.a = k.mesh(); o.b = strip(30, 1.4, 0.4); o.b.position.y = 0.05; o.add(o.a, o.b); return o; }
+};
+export const POSE = {
+  lid(m, b) { m.rotation.y = b.t * 13; m.rotation.z = Math.sin(b.t * 6) * 0.15; }, slice(m, b) { m.rotation.set(b.t * 6, 0.4, b.t * 3); }, card(m, b) { m.rotation.y = b.t * 11; m.rotation.x = 0.25; }, marble(m, b) { m.rotation.set(b.t * 6, 0, b.t * 4); }, puff(m, b) { m.rotation.y = b.t * 3; m.scale.setScalar(b.r * (0.8 + Math.min(0.5, b.t * 0.5))); },
+  flame(m, b, T) { const on = b.t > b.T0; m.m.visible = !on; m.m.material.opacity = 0.2 + 0.25 * Math.abs(Math.sin(b.t * 9)); m.r.visible = true; const k = on ? Math.min(1, (b.t - b.T0) * 6, (b.life - b.t) * 4) : 0; m.f.visible = k > 0.02; m.f.scale.set(1, Math.max(0.01, k * (0.9 + 0.12 * Math.sin(T * 27 + b.id))), 1); },
+  tea(m, b) { m.rotation.y = b.ang; const on = b.t > 1; m.a.visible = b.t > 0.75; m.a.scale.set(on ? 1 : 0.4, 1, Math.min(1, Math.max(0.01, (b.t - 0.75) * 4))); m.b.visible = !on; },
+  punch(m, b) { m.m.visible = b.t < b.T0; m.m.material.opacity = 0.15 + 0.25 * Math.abs(Math.sin(b.t * 10)); const z = b.e * 21; m.g.visible = b.e > 0.02; m.g.position.z = z; m.s.forEach((q, i) => { q.visible = m.g.visible; q.position.z = i / 16 * Math.max(0, z - 1.2); }); m.g.rotation.z = Math.sin(b.t * 30) * 0.05; },
+  sweep(m, b) { const on = b.t > b.T0; m.b.visible = !on; m.b.material.opacity = 0.2 + 0.25 * Math.abs(Math.sin(b.t * 10)); m.a.visible = b.t > b.T0 - 0.3; m.a.position.y = on ? 0 : (b.T0 - b.t) * 8; }
+};
+// The three cups of the shell game. Only one phone gets to see who is where.
+export class CupView {
+  constructor() {
+    this.o = new THREE.Object3D(); this.c = CUPX.map((x, i) => { const k = new Kit().add(g.lathe([[2.1, 0], [2.15, 0.25], [1.5, 3.9], [0, 4]], 22), [C.red, 0x3f78c4, SUN][i], 0, 0, 0, { g: 0.3 }).add(g.tor(2.12, 0.13, Math.PI * 2, 24, 5), C.cream, 0, 0.15, 0, { rx: Math.PI / 2 }).add(g.tor(1.82, 0.1, Math.PI * 2, 24, 5), C.cream, 0, 2, 0, { rx: Math.PI / 2 }); for (let j = -1; j < 2; j++) k.add(g.star(0.5, 0.05), C.cream, Math.sin(j * 0.9) * 1.85, 1.2, Math.cos(j * 0.9) * 1.85, { ry: j * 0.9, noline: 1 }); const m = k.mesh(); this.o.add(m); return m; });
+    this.p = CUPX.map(x => { const m = new Kit().add(g.cyl(1.45, 1.5, 0.08, 26), C.ink, 0, 0.03, 0).add(g.cyl(1.3, 1.34, 0.12, 26), C.cream, 0, 0.04, 0, { noline: 1, g: 0 }).add(g.star(0.7, 0.02), C.gold, 0, 0.11, 0, { rx: -Math.PI / 2, noline: 1, g: 0 }).mesh(); m.position.set(x, 0, SPOTZ); this.o.add(m); return m; });
+    this.h = new Kit().add(g.tube([[-0.2, 0, 0], [-1.2, 1, 0], [-1.7, 0.4, 0]], 0.24, 12), C.red).add(g.tube([[0.2, 0, 0], [1.2, 1, 0], [1.7, 0.4, 0]], 0.24, 12), SUN).add(g.sph(0.22, 8, 6), C.gold, -1.75, 0.25, 0).add(g.sph(0.22, 8, 6), C.gold, 1.75, 0.25, 0).mesh(); this.o.add(this.h); this.tag = sprite(badge('HERE!', '#f0b13c'), 3, 1.5); this.o.add(this.tag); this.o.visible = false;
+  }
+  update(b, dt, T) {
+    const s = b.sp && b.sp.k === 'cups' ? b.sp : null; this.o.visible = !!s; if (!s) return; const t = s.t, mix = t > 0.9 && t < 3.2 ? 1 : 0, a = (t - 0.9) * 5.5, show = t > 3.3 && NETX.role !== 'local' && NETX.me === s.who;
+    this.c.forEach((m, i) => { let x = CUPX[i], z = CUPZ, y = Math.max(0, 0.8 - t) * 12; if (mix) { const q = i * 2.094 + a, e = Math.min(1, (t - 0.9) * 3, (3.2 - t) * 3); x += (Math.sin(q) * 7.5 - x) * e; z += Math.cos(q) * 3 * e; } const j = s.jab && s.jab[0] === i && G.time - s.jab[1] < 0.6; m.position.set(x, y + (j ? 2.2 : 0), z); m.rotation.z = j ? 0.35 : show && s.at === i ? Math.sin(T * 14) * 0.06 : 0; });
+    this.p.forEach((m, i) => { m.visible = t > 3.3; m.position.y = s.on === i ? -0.06 : 0; }); this.h.visible = this.tag.visible = show; this.h.position.set(CUPX[s.at], 4 + Math.abs(Math.sin(T * 5)) * 0.35, CUPZ); this.tag.position.set(CUPX[s.at], 6.6 + Math.sin(T * 5) * 0.2, CUPZ);
+  }
+}

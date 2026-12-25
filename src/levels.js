@@ -215,8 +215,11 @@ export const ADV = [inkDesk, musicRoom, clockTower]; // levels2.js adds the rest
 
 export function arenaLevel(world, boss) {
   const b = builder(world), L = b.L; L.arena = true; L.bossArena = !!boss;
-  b.box(0, -11, 32, 31, 0, { st: ['desk', 'stage', 'stone', 'tile', 'plank', 'sheet'][world], h: 2 }); b.cp(-4, 0, -2.5, 2.5);
-  if (boss) { b.draw(-6, -5, 4.4, 4.4, 1.5, 7, { hid: 'flood' }); b.draw(6, -5, 4.4, 4.4, 1.5, 7, { hid: 'flood' }); }
+  // the last boss tears strips out of the floor, so there it is five sheets that Nib can ink back in
+  if (world === 5 && boss) for (let i = 0; i < 5; i++) b.draw((i - 2) * 5.6, -11, 5.5, 31, 0, 0, { strip: i, h: 0.6 });
+  else b.box(0, -11, 32, 31, 0, { st: ['desk', 'stage', 'stone', 'tile', 'plank', 'sheet'][world], h: 2 }); b.cp(-4, 0, -2.5, 2.5);
+  if (boss && world === 3) { b.plate(-9, -3.5, 0, 'v0', NIB, false, { hid: 'boil', r: 1.5 }); b.plate(9, -3.5, 0, 'v1', SMUDGE, false, { hid: 'boil', r: 1.5 }); }
+  if (boss && world === 0) { b.draw(-6, -5, 4.4, 4.4, 1.5, 7, { hid: 'flood' }); b.draw(6, -5, 4.4, 4.4, 1.5, 7, { hid: 'flood' }); }
   const k = [['inkwell', 'pencils'], ['drum', 'horn'], ['bell', 'cog'], ['jar', 'teapot'], ['block', 'teddy'], ['ball', 'pencils']][world];
   b.deco(k[0], -14, 16, 0, 1.3); b.deco(k[1], 14, 15, 0, 1.3); b.deco(k[1], -14.5, -8, 0, 1); b.deco(k[0], 14.5, -8, 0, 1);
   L.bound = { x: 13.5, z0: boss ? -8.5 : -14, z1: 9 };
@@ -230,7 +233,7 @@ export function prepare(L, seed) {
     e.hw = (e.w || (e.r || 0) * 2) / 2; e.hd = (e.l || (e.r || 0) * 2) / 2; e.cx = e.x; e.cz = e.z; e.dx = e.dz = e.da = 0; e.on = false; if (e.t !== 'launch' && e.t !== 'bounce') e.v = 0;
     if (e.t === 'box') { e.on = true; e.bot = e.top - e.h; }
     if (e.t === 'mov') { e.on = true; e.mv = true; e.a = { x: e.x, top: e.top, z: e.z }; e.bot = e.top - e.h; }
-    if (e.t === 'draw') { e.rem = 0; e.bot = e.top - e.h; }
+    if (e.t === 'draw') { e.rem = 0; e.bot = e.top - e.h; if (e.strip !== undefined) { e.on = true; e.rem = 999; L.holes = true; } }
     if (e.t === 'wall') { e.on = true; e.rem = 0; e.bot = e.base; e.top = e.base + e.h; e.pencil = true; }
     if (e.t === 'gear') { e.on = true; e.mv = true; e.cyl = true; e.hw = e.r; e.bot = e.top - e.h; }
     if (e.t === 'orb') { e.on = true; e.mv = true; e.cyl = true; e.hw = e.r; e.bot = e.top - e.h; }
@@ -263,7 +266,7 @@ export function prepare(L, seed) {
     p.x = clamp(p.x, -15, 15); p.z = Math.min(p.z, 7.4);
     for (const [a, b] of L.split) if (-p.z > a && -p.z < b) p.x = p.id ? Math.max(1.2, p.x) : Math.min(-1.2, p.x);
   };
-  L.respawn = p => { const c = L.cps[p.cp] || L.cps[0], ride = c.on && L.el[L.id[c.on]]; Object.assign(p, { x: c.x[p.id], y: c.top + 1.5, z: ride ? ride.cz : -c.d, vx: 0, vy: 0, vz: 0, fly: false, inv: 1.2, held: 0, face: Math.PI, dashT: 0, onG: false, gid: -1, padOk: true }); };
+  L.respawn = p => { const c = L.cps[p.cp] || L.cps[0], ride = c.on && L.el[L.id[c.on]]; const st = L.holes && L.el.filter(e => e.strip !== undefined && e.on).sort((q, r) => Math.abs(q.x - c.x[p.id]) - Math.abs(r.x - c.x[p.id]))[0]; Object.assign(p, { x: st ? st.x : c.x[p.id], y: c.top + 1.5, z: ride ? ride.cz : -c.d, vx: 0, vy: 0, vz: 0, fly: false, inv: 1.2, held: 0, face: Math.PI, dashT: 0, onG: false, gid: -1, padOk: true }); };
 }
 export const keyX = (e, k) => e.x + (k - 1.5) * 1.95;
 export const toyX = (e, k) => e.x + (k - (e.n - 1) / 2) * 1.6;

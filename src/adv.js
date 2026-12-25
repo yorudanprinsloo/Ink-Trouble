@@ -2,9 +2,9 @@
 // The host decides signals; both phones move the pieces themselves so rides feel smooth.
 import { G, H, R, HITS, VIEW, ev, req, ctl, isHost, clamp, lerp, approach, hyp, insideTop, hurtMe, sfx, fx, pop, NAMES, NIB, SMUDGE } from './core.js';
 import { ADV, arenaLevel, prepare, keyX, toyX, dotAt, near } from './levels.js';
-import { kitchen } from './levels2.js';
+import { kitchen, attic, blank } from './levels2.js';
 import { spawnFoe } from './foes.js';
-ADV.push(kitchen);
+ADV.push(kitchen, attic, blank);
 
 export function loadAdv(i, seed) { G.L = ADV[i](); prepare(G.L, seed); if (G.mut.swarm) swarm(G.L); finish(); }
 // Daily twist: every enemy brings a friend

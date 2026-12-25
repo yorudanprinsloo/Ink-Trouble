@@ -28,6 +28,8 @@ export const perk = (i, k) => G.perk[i][k] || 0;
 export const maxHp = i => G.mut.glass ? 1 : DIFF[G.diff].hp + perk(i, 'heart');
 // role: 'local' (solo, the computer plays your partner), 'host' or 'client'.
 export const NETX = { role: 'local', me: 0, out: [], sendReq: () => { } };
+export const LOCAL = { active: 0 }; // solo: which friend is mine
+export const meId = () => NETX.role === 'local' ? LOCAL.active : NETX.me;
 export const isHost = () => NETX.role !== 'client';
 export const ctl = i => NETX.role === 'local' || NETX.me === i;
 export const nid = () => (NETX.role === 'client' ? 'c' : 'h') + (G.nid++);

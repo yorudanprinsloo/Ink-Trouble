@@ -1,8 +1,7 @@
 // Builds what a level looks like: platforms, decorations, moving pieces and the run's road.
-import { THREE, C, Kit, g, LITE, meshOf, MAT, OUT, toon, paint, sym, SYM } from './gfx.js';
+import { THREE, C, Kit, g, LITE, PAGE, meshOf, MAT, OUT, toon, paint, sym, SYM } from './gfx.js';
 import { keyX } from './levels.js';
 import { G, NETX, VIEW, rng } from './core.js';
-import { SIDE, LW, roadX, splitAt } from './run.js';
 import { SLAB, DECO, DOOR, BOARD, MAKE } from './world2.js';
 const obj = () => new THREE.Object3D();
 const BOOK = [[C.red, C.redD], [C.greenD, 0x2a4530], [C.navy2, C.navy]], NIBC = C.gold, SMC = C.pink;
@@ -10,7 +9,7 @@ export const PAL = [
   { fog: 0xf0d9a8, a: 0xf4e2b8, b: 0xe2a25a, c: 0xfff4d8, sun: 0xfff0cf, hemi: 0xffe9c4, grd: 0xb08a5c, sea: C.navy, hi: 1.25, si: 2.3 },
   { fog: 0x9c4a4a, a: 0xe39a5c, b: 0x6d2233, c: 0xf8c37a, sun: 0xffdfae, hemi: 0xffc9a4, grd: 0x7a3a44, sea: 0x55203a, hi: 1.25, si: 2.2 },
   { fog: 0x3d4a7d, a: 0x6b76b0, b: 0x1b2148, c: 0x8f9bd6, sun: 0xdfe4ff, hemi: 0xb9c3ff, grd: 0x4a4470, sea: 0x2a2f63, hi: 1.35, si: 2.0, stars: 1 },
-  { fog: 0x2c5560, a: 0xf0b878, b: 0x143443, c: 0x8fc4b4, sun: 0xffe9c4, hemi: 0xd6efe4, grd: 0x3d5a5e, sea: 0xa23a24, hi: 1.3, si: 2.1, stars: 1 },
+  { fog: 0x2f5f68, a: 0x6aa89c, b: 0x12303f, c: 0xb4dcc8, sun: 0xffe9c4, hemi: 0xd6efe4, grd: 0x3d5a5e, sea: 0xa23a24, hi: 1.3, si: 2.1, stars: 1 },
   { fog: 0x6a4a86, a: 0xf2a08a, b: 0x33245c, c: 0xf7cfa0, sun: 0xffe0c2, hemi: 0xe4ccff, grd: 0x5c4272, sea: 0x3b2a66, hi: 1.35, si: 2.1, stars: 1 },
   { fog: 0xf1ecdf, a: 0xfffdf6, b: 0xd9d3c4, c: 0xffffff, sun: 0xffffff, hemi: 0xffffff, grd: 0xb9b3a6, sea: 0x2b2733, hi: 1.45, si: 1.9 }];
 
@@ -54,7 +53,7 @@ export const sprite = (tex, w, h) => { const s = new THREE.Sprite(new THREE.Spri
 const CLUT = [['mug', 'inkwell', 'eraser', 'pencils'], ['drum', 'horn', 'record', 'note'], ['bell', 'inkwell', 'pencils', 'bell'], ['teapot', 'jar', 'cake', 'egg'], ['teddy', 'rocket', 'duck', 'trunk'], ['ball', 'inkwell', 'pencils', 'sharpener']], FAR = ['book', 'book', 'book', 'board', 'block', 'sheet'];
 export class LevelView {
   constructor(L) {
-    this.L = L; const o = this.o = obj(), w = L.world; this.dyn = []; this.fx = (...a) => VIEW.fx(...a);
+    this.L = L; const o = this.o = obj(), w = L.world; PAGE.on = w === 5; this.dyn = []; this.fx = (...a) => VIEW.fx(...a);
     // weld the fixed parts together in chunks along the path, so far ones can be skipped
     const kits = {}; const kk = z => kits[Math.floor(z / 45)] || (kits[Math.floor(z / 45)] = new Kit()), bd = {};
     for (const e of L.el) { if (e.t === 'box') slab(kk(e.z), e.st, e.x, e.top, e.z, e.w, e.h, e.l, e.i, e.c); if (e.t === 'deco') { if (e.k === 'cog') { const k = new Kit(); deco(k, 'cog', 0, 0, 0, e.s, 0); const m = k.mesh(); m.position.set(e.x, e.y, e.z); m.rotation.y = Math.abs(e.x) > 5 ? -Math.sign(e.x) * 0.9 : 0; o.add(m); this.dyn.push(t => { m.rotation.z = t * 0.25 * (e.i % 2 ? 1 : -1); }); } else deco(kk(e.z), e.k, e.x, e.y, e.z, e.s, e.r, e.c ?? e.i); } }
@@ -63,7 +62,7 @@ export class LevelView {
     const r = rng(w + 5); if (!L.arena) for (let q = -10; q < L.end + 40; q += 26) for (const s of [-1, 1]) { const x = s * (30 + r() * 14), y = L.floorY(-q) - 14, k = kk(-q); deco(k, CLUT[w][Math.floor(r() * 4)], x, w === 2 ? y + 6 : y, -q, [2.6, 3, 3, 3.4, 3.4, 3][w] * (0.8 + r() * 0.6), s * -0.6, Math.floor(r() * 3)); if (r() < 0.6) slab(k, FAR[w], s * (40 + r() * 12), y + 9 + r() * 5, -q - 10, 12, 16 + r() * 3, 9, q, Math.floor(r() * 3)); }
     if (L.arena) for (let i = 0; i < 9; i++) { const a = -1.25 + i / 8 * 2.5, x = Math.sin(a) * 34, z = -Math.cos(a) * 34 - 4; slab(kk(z), FAR[w], x, 3 + r() * 9, z, 7, 26, 6, i, i % 3); deco(kk(z), ['lamp', 'horn', 'bell', 'teapot', 'teddy', 'lamp'][w], x * 1.35, w === 3 || w === 4 ? 6 : -4, z * 1.35, w === 3 || w === 4 ? 4 : 2.6, -a, i); }
     LITE.on = false; for (const q in kits) if (kits[q].n) o.add(kits[q].mesh());
-    for (const e of L.el) this.make(e);
+    for (const e of L.el) this.make(e); PAGE.on = false;
   }
   make(e) {
     const o = this.o, D = this.dyn;
@@ -72,13 +71,14 @@ export class LevelView {
       if (e.st === 'door') { m.position.set(e.x, e.a.top - e.h, e.z); D.push(() => { m.scale.y = Math.max(0.001, 1 - e.v * 0.99); m.visible = e.v < 0.98; }); } else D.push(() => { m.position.set(e.cx, e.top, e.cz); m.visible = e.v > 0.002 || e.a.top > e.to.top - 7.5; });
     } else if (e.t === 'gear') { const k = new Kit().add(g.cog(e.r + 0.35, e.h, 14, 0), C.brass, 0, -e.h / 2, 0).add(g.cyl(e.r * 0.72, e.r * 0.72, 0.03, 24), C.goldD, 0, 0.0, 0, { noline: 1, g: 0 }).add(g.cyl(e.r * 0.3, e.r * 0.3, 0.06, 16), C.gold, 0, 0.0, 0).add(g.cyl(0.4, 0.4, 14, 8), C.stoneD, 0, -7, 0); for (let i = 0; i < 5; i++) k.add(g.box(0.3, 0.04, e.r * 0.42, 0.01), C.gold, Math.sin(i * 1.2566) * e.r * 0.5, 0.01, Math.cos(i * 1.2566) * e.r * 0.5, { ry: i * 1.2566, noline: 1 }); const m = k.mesh(); m.position.set(e.x, e.top, e.z); o.add(m); D.push(() => { m.rotation.y = e.v; }); }
     else if (e.t === 'orb') { const k = new Kit(); k.add(g.cyl(e.rad + 0.4, e.rad + 0.4, 0.3, 36), C.ink, 0, -1.5, 0); for (const q of [2.4, 3.4, 4.4]) k.add(g.tor(q, 0.03, 7, 36, 4), 0x5b5566, 0, -1.34, 0, { rx: Math.PI / 2, noline: 1 }); k.add(g.cyl(1.5, 1.5, 0.36, 20), C.red, 0, -1.5, 0); k.add(g.cyl(0.25, 0.25, 9, 8), C.goldD, 0, -5, 0); k.add(g.cyl(0.18, 0.18, 1.4, 8), C.gold, 0, -0.8, e.rad); const m = k.mesh(); m.position.set(e.x, e.top, e.z); o.add(m); const s = new Kit().add(g.cyl(e.r, e.r * 0.9, e.h, 22), C.red, 0, -e.h / 2, 0).add(g.cyl(e.r * 0.8, e.r * 0.8, 0.04, 20), C.gold, 0, 0, 0, { noline: 1, g: 0 }).add(g.star(e.r * 0.5, 0.03), C.cream, 0, 0.03, 0, { rx: -Math.PI / 2, noline: 1, g: 0 }).mesh(); o.add(s); D.push(() => { m.rotation.y = e.a0 + e.v; s.position.set(e.cx, e.top, e.cz); s.rotation.y = e.a0 + e.v; }); }
+    else if (e.strip !== undefined) MAKE.strip(this, e);
     else if (e.t === 'draw') {
       const m = new Kit().add(g.box(e.w, e.h, e.l, 0.2), C.navy2, 0, -e.h / 2, 0, { g: 0.4 }).add(g.box(e.w - 0.5, 0.03, 0.12, 0.01), 0x8f9be0, 0, 0.005, e.l / 2 - 0.5, { noline: 1 }).mesh(); m.position.set(e.x, e.top, e.z); o.add(m);
       const p = [], X = e.w / 2, Y = -e.h, Z = e.l / 2; for (const [a, b] of [[[-X, 0, -Z], [X, 0, -Z]], [[X, 0, -Z], [X, 0, Z]], [[X, 0, Z], [-X, 0, Z]], [[-X, 0, Z], [-X, 0, -Z]], [[-X, Y, Z], [X, Y, Z]], [[-X, 0, Z], [-X, Y, Z]], [[X, 0, Z], [X, Y, Z]]]) { const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(1, Math.round(L / 0.75)); for (let i = 0; i < n; i++) { const c = (i + 0.5) / n; p.push([a[0] + (b[0] - a[0]) * c, a[1] + (b[1] - a[1]) * c, a[2] + (b[2] - a[2]) * c, Math.abs(b[0] - a[0]) > 0.1 ? 0 : Math.abs(b[2] - a[2]) > 0.1 ? 1 : 2]); } }
       const k = new Kit(); p.forEach(q => k.add(g.box(q[3] === 0 ? 0.42 : 0.1, q[3] === 2 ? 0.2 : 0.1, q[3] === 1 ? 0.42 : 0.1, 0.03), C.navy2, q[0], q[1], q[2], { noline: 1, g: 0 })); const d = k.mesh({ line: false, shadow: false }); const fill = new THREE.Mesh(new THREE.PlaneGeometry(e.w, e.l).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x5a6ac8, transparent: true, opacity: 0.16, depthWrite: false })); d.add(fill); d.position.copy(m.position); o.add(d);
       D.push((t, dt) => { e.popK = e.on ? Math.min(1, (e.popK || 0) + dt * 5) : 0; const f = e.popK, s = f < 1 ? 1.08 * f : 1; m.visible = e.on && !(e.time && e.rem < 1.6 && Math.floor(t * 9) % 2); m.scale.set(s, s, s); d.visible = !e.on && (!e.hid || !!(G.boss && G.boss.fl)); fill.material.opacity = 0.14 + 0.1 * Math.sin(t * 4); });
     } else if (e.t === 'wall') { const k = new Kit(), r = rng(e.i + 3); k.add(g.box(e.w, e.h, e.l * 0.7, 0.25), C.greyL, 0, e.h / 2, 0, { g: 0.35 }); for (let i = 0; i < 46; i++) { const y = 0.3 + r() * (e.h - 0.6), x = (r() - 0.5) * (e.w - 1.2); k.add(g.box(1 + r() * 1.6, 0.075, 0.05, 0.01), r() < 0.5 ? C.grey : C.greyD, x, y, e.l * 0.36, { rz: 0.6 + r() * 0.35, noline: 1, g: 0 }); } const m = k.mesh(); m.position.set(e.x, e.base, e.z); o.add(m); D.push((t, dt) => { e.popK = e.on ? Math.min(1, (e.popK ?? 1) + dt * 3) : Math.max(0, (e.popK ?? 1) - dt * 4); m.visible = e.popK > 0.02; m.scale.set(1, e.popK, 1); }); }
-    else if (e.t === 'plate') { if (e.hide) return; const [a, b] = cols(e.who), k = new Kit().add(g.cyl(e.r + 0.18, e.r + 0.3, 0.12, 24), C.ink, 0, 0.04, 0).add(g.cyl(e.r + 0.08, e.r + 0.12, 0.16, 24), C.cream, 0, 0.05, 0, { noline: 1 }), m = k.mesh(); m.position.set(e.x, e.top, e.z); o.add(m); const q = new Kit().add(g.cyl(e.r - 0.15, e.r - 0.05, 0.3, 24), a, 0, 0.12, 0).add(e.latch ? g.star(0.55, 0.02) : g.tor(0.5, 0.07, 7, 18, 5), b, 0, 0.275, 0, { rx: -Math.PI / 2, noline: 1, g: 0 }).mesh(); q.position.copy(m.position); o.add(q); D.push((t, dt) => { const dn = G.p.some(p => !p.down && (e.who === undefined || e.who < 0 || p.id === e.who) && Math.hypot(p.x - e.x, p.z - e.z) < e.r && Math.abs(p.y - e.top) < 0.5) || (e.latch && G.sig[e.sig]); e.pk = (e.pk || 0) + ((dn ? 1 : 0) - (e.pk || 0)) * Math.min(1, dt * 18); q.position.y = e.top - e.pk * 0.2; }); }
+    else if (e.t === 'plate') { if (e.hide) return; const [a, b] = cols(e.who), k = new Kit().add(g.cyl(e.r + 0.18, e.r + 0.3, 0.12, 24), C.ink, 0, 0.04, 0).add(g.cyl(e.r + 0.08, e.r + 0.12, 0.16, 24), C.cream, 0, 0.05, 0, { noline: 1 }), m = k.mesh(); m.position.set(e.x, e.top, e.z); o.add(m); const q = new Kit().add(g.cyl(e.r - 0.15, e.r - 0.05, 0.3, 24), a, 0, 0.12, 0).add(e.latch ? g.star(0.55, 0.02) : g.tor(0.5, 0.07, 7, 18, 5), b, 0, 0.275, 0, { rx: -Math.PI / 2, noline: 1, g: 0 }).mesh(); q.position.copy(m.position); o.add(q); D.push((t, dt) => { const dn = G.p.some(p => !p.down && (e.who === undefined || e.who < 0 || p.id === e.who) && Math.hypot(p.x - e.x, p.z - e.z) < e.r && Math.abs(p.y - e.top) < 0.5) || (e.latch && G.sig[e.sig]); e.pk = (e.pk || 0) + ((dn ? 1 : 0) - (e.pk || 0)) * Math.min(1, dt * 18); q.position.y = e.top - e.pk * 0.2; if (e.hid) m.visible = q.visible = !!(G.boss && G.boss.sp && G.boss.sp.k === e.hid); }); }
     else if (e.t === 'launch') { const k = new Kit().add(g.cyl(e.r, e.r + 0.15, 0.22, 26), this.L.world === 1 ? C.gold : 0xf2c94e, 0, 0.06, 0).add(g.star(0.9, 0.02), C.red, 0, 0.18, 0, { rx: -Math.PI / 2, noline: 1, g: 0 }), m = k.mesh(); m.position.set(e.x, e.top, e.z); o.add(m); const sp = new Kit().add(g.tube(Array.from({ length: 30 }, (_, i) => [Math.cos(i * 0.9) * 0.7, i / 29 * 3, Math.sin(i * 0.9) * 0.7]), 0.07, 90), C.greyD).mesh(); sp.position.copy(m.position); o.add(sp); D.push((t, dt) => { const on = G.sig[e.sig]; e.k = on ? Math.min(1, (e.k || 0) + dt * 12) : Math.max(0, (e.k || 0) - dt * 2); sp.scale.y = 0.02 + e.k; m.position.y = e.top + e.k * 2.6; sp.visible = e.k > 0.02; }); }
     else if (e.t === 'bounce') { const k = new Kit(); deco(k, 'drum', 0, -1.15, 0, 1, 0); const m = k.mesh(); o.add(m); m.position.set(e.x, e.top + 0.12, e.z); D.push((t, dt) => { e.sq = Math.max(0, (e.sq || 0) - dt * 3); const on = !e.when || G.sig[e.when]; e.k2 = (e.k2 || 0) + ((on ? 1 : 0) - (e.k2 || 0)) * Math.min(1, dt * 6); m.visible = e.k2 > 0.03; m.scale.set(1.5 * e.k2, (0.35 - 0.2 * Math.sin(e.sq * 9) * e.sq) * e.k2 + 0.01, 1.5 * e.k2); }); }
     else if (e.t === 'pend') { const k = new Kit().add(g.cyl(0.08, 0.08, 4.2, 6), C.goldD, 0, -2.1, 0).add(g.cyl(1.1, 1.1, 0.4, 22), this.L.world === 1 ? C.red : C.gold, 0, -4.5, 0, { rx: Math.PI / 2 }).add(g.star(0.62, 0.1), C.cream, 0, -4.5, 0.24, { noline: 1 }), m = k.mesh(); m.position.set(e.x, e.top + 5.4, e.z); o.add(m); const f = new Kit().add(g.box(9.4, 0.4, 0.5, 0.1), C.woodD, 0, 5.5, 0); for (const s of [-1, 1]) f.add(g.box(0.4, 7, 0.5, 0.1), C.wood, s * 4.6, 2.2, 0); const q = f.mesh(); q.position.set(e.x, e.top, e.z); o.add(q); D.push(() => { m.rotation.z = e.ang || 0; }); }
@@ -105,40 +105,3 @@ export class LevelView {
   update(t, dt) { for (const f of this.dyn) f(t, dt); }
 }
 let _st; export const STAR = () => _st || (_st = new Kit().add(g.star(0.42, 0.12), C.gold, 0, 0, 0).add(g.star(0.24, 0.17), 0xffe28a, 0, 0, 0, { noline: 1 }).geo());
-
-// ---------- The run ----------
-const RG = {};
-function runGeo(t, w) {
-  const key = t + w; if (RG[key]) return RG[key]; const k = new Kit();
-  if (t === 'crate') { if (w === 0) { slab(k, 'book', 0, 1.9, 0, 1.9, 1.9, 1.3, 2, 0); deco(k, 'inkwell', 0, 1.9, 0, 0.55, 0); } else if (w === 1) deco(k, 'drum', 0, 0, 0, 1, 0), deco(k, 'drum', 0, 1.25, 0, 0.72, 0); else { k.add(g.box(1.9, 1.9, 1.3, 0.1), C.stone, 0, 0.95, 0); k.add(g.cog(0.8, 0.3, 10), C.brass, 0, 1.05, 0.7, { rx: Math.PI / 2 }); k.add(g.box(2.05, 0.25, 1.45, 0.06), C.stoneD, 0, 1.95, 0); } }
-  if (t === 'hurdle') { for (const s of [-1, 1]) k.add(g.box(0.22, 1, 0.3, 0.05), C.red, s * 0.95, 0.5, 0); k.add(g.box(2.1, 0.34, 0.16, 0.05), 0xf2c94e, 0, 0.72, 0.05); for (let i = 0; i < 6; i++) k.add(g.box(0.05, 0.18, 0.18, 0.01), C.ink, -0.8 + i * 0.32, 0.79, 0.06, { noline: 1 }); }
-  if (t === 'blob') { k.add(g.sph(0.8, 14, 10), C.pink, 0, 0.7, 0, { g: 0.4 }); for (const s of [-1, 1]) { k.add(g.sph(0.15, 8, 6), C.white, s * 0.26, 0.92, 0.66); k.add(g.sph(0.07, 6, 5), C.ink, s * 0.26, 0.92, 0.8, { noline: 1 }); k.add(g.sph(0.26, 8, 6), C.pinkD, s * 0.7, 0.14, 0.2, { s: [1, 0.6, 1] }); } }
-  if (t === 'key') { k.add(g.tor(0.38, 0.12, 7, 16, 7), C.gold, 0, 1.75, 0).add(g.cyl(0.11, 0.11, 1, 8), C.gold, 0, 0.9, 0).add(g.box(0.36, 0.16, 0.14, 0.03), C.gold, 0.2, 0.55, 0).add(g.box(0.28, 0.16, 0.14, 0.03), C.gold, 0.16, 0.85, 0); }
-  if (t === 'wall') { const r = rng(9); k.add(g.box(7.4, 3.6, 0.8, 0.2), C.greyL, 0, 1.8, 0, { g: 0.3 }); for (let i = 0; i < 50; i++) k.add(g.box(1 + r() * 1.6, 0.08, 0.05, 0.01), r() < 0.5 ? C.grey : C.greyD, (r() - 0.5) * 6, 0.3 + r() * 3, 0.42, { rz: 0.6 + r() * 0.4, noline: 1, g: 0 }); }
-  if (t === 'gate') { for (let i = 0; i < 8; i++) { k.add(g.cyl(0.14, 0.14, 3.3, 8), C.goldD, -3.2 + i * 0.914, 1.65, 0); k.add(g.cone(0.24, 0.5, 8), C.gold, -3.2 + i * 0.914, 3.5, 0); } for (const y of [0.5, 2.7]) k.add(g.box(7, 0.3, 0.3, 0.05), C.red, 0, y, 0); k.add(g.box(1.3, 1.2, 0.5, 0.15), C.gold, 0, 1.6, 0.1).add(g.cyl(0.17, 0.17, 0.56, 10), C.ink, 0, 1.7, 0.12, { rx: Math.PI / 2, noline: 1 }).add(g.box(0.16, 0.4, 0.56, 0.02), C.ink, 0, 1.45, 0.12, { noline: 1 }); }
-  if (t === 'gap') k.add(g.box(6.8, 0.4, 5, 0.18), C.navy2, 0, -0.16, 0, { g: 0.3 }).add(g.box(6, 0.02, 0.14, 0.005), 0x8f9be0, 0, 0.05, 1.8, { noline: 1 });
-  return RG[key] = k.geo();
-}
-export class RunView {
-  constructor(R, w) {
-    this.R = R; const o = this.o = obj(), A = this.road = obj(); o.add(A); this.items = []; const P = [], N = [], K = [], I = []; let n = 0; const HW = 3.6, col = new THREE.Color();
-    const cs = [[0xf3e2b8, 0xe9d29e, C.wood], [0xfff3dc, 0xf3dfbb, 0x6b2320], [0x9b95b3, 0x8b84a6, C.stoneD]][w], gaps = R.ob.filter(q => q.t === 'gap');
-    const quad = (a, b, c, d, nx, ny, hex, sh = 1) => { col.set(hex); for (const v of [a, b, c, d]) { P.push(...v); N.push(nx, ny, 0); K.push(col.r * sh, col.g * sh, col.b * sh); } I.push(n, n + 1, n + 2, n, n + 2, n + 3); n += 4; };
-    for (const side of [0, 1]) for (let z = -30; z < R.end + 110; z += 2) { if (gaps.some(q => Math.abs(q.z - z - 1) < 2.2)) continue; const xa = roadX(side, z), xb = roadX(side, z + 2), y = side ? -0.015 : 0; if (side && splitAt(z) === 0 && splitAt(z + 2) === 0) continue; const i = Math.round((z + 30) / 2), c = cs[i % 2]; quad([xa - HW, y, -z], [xa + HW, y, -z], [xb + HW, y, -z - 2], [xb - HW, y, -z - 2], 0, 1, c); for (const s of [-1, 1]) { const e = [[xa + s * HW, -z], [xb + s * HW, -z - 2]]; const q = [[e[0][0], y, e[0][1]], [e[1][0], y, e[1][1]], [e[1][0], y - 1.2, e[1][1]], [e[0][0], y - 1.2, e[0][1]]]; if (s < 0) q.reverse(); quad(...q, s, 0, cs[2], 0.8); quad([xa + s * (HW - 0.12) - 0.12, y + 0.012, -z], [xa + s * (HW - 0.12) + 0.12, y + 0.012, -z], [xb + s * (HW - 0.12) + 0.12, y + 0.012, -z - 2], [xb + s * (HW - 0.12) - 0.12, y + 0.012, -z - 2], 0, 1, C.ink); if (i % 3 === 0) { const X = s * LW / 2; quad([xa + X - 0.06, y + 0.012, -z], [xa + X + 0.06, y + 0.012, -z], [xb + X + 0.06, y + 0.012, -z - 1.6], [xb + X - 0.06, y + 0.012, -z - 1.6], 0, 1, 0x9a7a52); } } }
-    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); q.setIndex(I); const m = meshOf(q, { line: false, shadow: false }); m.frustumCulled = false; A.add(m); m.material = toon({ side: THREE.DoubleSide });
-    for (const e of R.ob) { const st = e.t === 'star' || e.t === 'hstar', b = meshOf(st ? STAR() : runGeo(e.t, w)); b.position.set(roadX(e.side, e.z) + (['wall', 'gap', 'gate'].includes(e.t) ? 0 : e.lane * LW), e.t === 'hstar' ? 2.7 : st ? 1 : 0, -e.z); b.visible = false; A.add(b); this.items.push([e, b, st]); }
-    // scenery on both sides
-    LITE.on = true;
-    const kits = {}, r = rng(w + 31), kk = z => kits[Math.floor(z / 60)] || (kits[Math.floor(z / 60)] = new Kit()), set = [['inkwell', 'pencils', 'mug', 'lamp', 'eraser'], ['drum', 'horn', 'note', 'horn', 'drum'], ['bell', 'pencils', 'cog', 'inkwell', 'cog']][w];
-    for (let z = -20; z < R.end + 110; z += 13) for (const s of [-1, 1]) { const x = s * (13 + r() * 8), d = set[Math.floor(r() * 5)], q2 = d === 'lamp' ? 1.3 : d === 'mug' ? 1.4 : 2; if (d === 'cog') deco(kk(z), d, x * 1.2, 3 + r() * 5, -z, 3.4, -s * 0.8); else { const h = r() * 2.5 - 1.5; slab(kk(z), w === 0 ? 'book' : w === 1 ? 'amp' : 'stone', x, h, -z, 6.5, 6, 6, z, Math.floor(r() * 3)); deco(kk(z), d, x, h, -z, q2, -s * 0.6); } }
-    LITE.on = false; this.kits = Object.entries(kits).map(([z, k]) => { const m2 = k.mesh({ shadow: false }); A.add(m2); return [z * 60, m2]; });
-    this.trail = 0;
-  }
-  update(t, dt) {
-    const d = this.R.d; this.road.position.z = d; for (const [z, m] of this.kits) m.visible = z + 60 > d - 40 && z < d + 110;
-    for (const [e, m, st] of this.items) {
-      const a = e.z - d; let v = a > -14 && a < 92; if (e.t === 'gap') { v = v && !!e.done; if (v) { e.pk = Math.min(1, (e.pk || 0) + dt * 6); m.scale.setScalar(Math.max(0.01, e.pk)); } } else if (e.done) { e.pk = (e.pk || 0) + dt * 5; v = v && e.pk < 1; m.scale.y = Math.max(0.01, 1 - e.pk); }
-      if ((st || e.t === 'key') && e.got) v = false; m.visible = v; if (!v) continue; if (st || e.t === 'key') m.rotation.y = t * 3; if (e.t === 'blob') m.scale.set(1 + Math.sin(t * 9 + e.i) * 0.06, e.done ? m.scale.y : 1 - Math.sin(t * 9 + e.i) * 0.06, 1);
-    }
-  }
-}

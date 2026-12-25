@@ -5,6 +5,8 @@
 import { G, NETX, VIEW, req, clamp, hyp, groundAt, NIB, SMUDGE } from './core.js';
 import { keyX, toyX, dotAt } from './levels.js';
 import { bossOn, LW } from './run.js';
+import { BK } from './bullets.js';
+import { CUPX, SPOTZ } from './boss2.js';
 
 const MEM = [{ id: -1, ep: -1 }, { id: -1, ep: -1 }]; let M = MEM[0]; // what each computer player remembers between steps
 function reset(p) { Object.assign(M, { id: p.id, ep: G.epoch, t: 0, x: 0, z: 0, goal: null, best: -1e9, stuck: 0, rode: false }); }
@@ -25,23 +27,44 @@ function botFight(p, q, dt, zc, hw) {
   let gx = M.x - p.x, gz = M.z - p.z; const l = hyp(gx, gz); if (l > 1) { gx /= l; gz /= l; } else gx = gz = 0;
   if (q.down && !p.down) { gx = q.x - p.x; gz = q.z - p.z; const m = hyp(gx, gz) || 1; gx /= m; gz /= m; }
   const fl = G.boss && G.boss.fl; if (fl) { const d = G.L.el.filter(e => e.hid && e.on).sort((a, b) => hyp(a.x - p.x, a.z - p.z) - hyp(b.x - p.x, b.z - p.z))[0]; if (d) { gx = d.x - p.x; gz = d.z - p.z; const m = hyp(gx, gz); if (m > 1) { gx /= m; gz /= m; } if (p.onG && p.y < 1 && m < 4.5) inp.jp = true; } }
-  let ax = 0, az = 0;
+  let ax = 0, az = 0; const sp = G.boss && G.boss.sp, to = (x, z) => { gx = x - p.x; gz = z - p.z; const m = hyp(gx, gz); if (m > 1) { gx /= m; gz /= m; } };
+  if (sp && sp.k === 'boil') to(p.id ? 9 : -9, 3.5); if (sp && sp.k === 'cups' && sp.who !== p.id) { if (sp.t > 5) to(CUPX[sp.at], SPOTZ); else to(CUPX[1], 5); }
+  if (G.L.holes) { // keep to the sheets of floor that are still there
+    const S = G.L.el.filter(e => e.strip !== undefined), ok = e => e && e.on && !(e.warn > G.time), i = S.reduce((a, e, j) => Math.abs(e.x - p.x) < Math.abs(S[a].x - p.x) ? j : a, 0); let a = i, b = i;
+    if (!ok(S[i])) { const n = [i - 1, i + 1].filter(j => ok(S[j])).sort((j, k) => Math.abs(S[j].x - p.x) - Math.abs(S[k].x - p.x))[0]; if (n !== undefined) { to(S[n].x, p.z); if (!S[i].on && p.onG) inp.jp = true; } } else { while (ok(S[a - 1])) a--; while (ok(S[b + 1])) b++; const lo = S[a].x - 2.1, hi = S[b].x + 2.1; if (p.x + gx < lo) gx = Math.max(gx, (lo - p.x) * 1.5); if (p.x + gx > hi) gx = Math.min(gx, (hi - p.x) * 1.5); M.lo = lo; M.hi = hi; }
+  }
   for (const b of G.bul) {
+    if (BK[b.k]) {
+      const away = (x, z, r) => { const dx = p.x - x, dz = p.z - z, d = hyp(dx, dz); if (d < r) { ax += dx / (d + 0.1) * (r - d) * 1.2; az += dz / (d + 0.1) * (r - d) * 1.2; } };
+      if (b.k === 'lid' || b.k === 'marble') { const f = { ...b }; BK[b.k].step(f, b.t + 0.3); away(f.x, f.z, 3); } else if (b.k === 'flame') { if (b.t < b.life - 0.2 && Math.max(Math.abs(p.x - b.x), Math.abs(p.z - b.z)) < b.r + 1) away(b.x, b.z, 4.4); }
+      else if (b.k === 'punch') { if (b.t < b.T0 + 0.9 && Math.abs(p.x - b.x) < 2.1) ax += (p.x >= b.x && b.x < 10 || b.x < -10 ? 1 : -1) * 2; }
+      else if (b.k === 'sweep') { const g = (p.z - b.z) * Math.sign(b.vz); if (b.t > b.T0 - 0.05 && g > -0.2 && g < Math.abs(b.vz) * 0.2 + 0.5) inp.jp = true; }
+      else if (b.k === 'tea') { const a = Math.atan2(p.x - b.x, p.z - b.z), df = (a - b.ang) * Math.sign(b.w), sw = Math.abs(b.w) * 0.26 + 0.9 / Math.max(2, hyp(p.x - b.x, p.z - b.z)); if (b.t > 0.9 && df > -0.1 && df < sw) inp.jp = true; }
+      continue;
+    }
     if (b.k === 'ring') { const d = hyp(p.x - b.x, p.z - b.z) - b.rad; if (d > 0 && d < b.spd * 0.22) inp.jp = true; }
     else if (b.k === 'bar') { const a = Math.atan2(p.x - b.x, p.z - b.z), pr = b.dbl ? Math.PI : Math.PI * 2, df = (((a - b.ang) % pr) + pr) % pr; if (b.t > 0.8 && df < b.w * 0.24) inp.jp = true; }
     else { const x = b.lob ? b.tx : b.x + (b.vx || 0) * 0.3, z = b.lob ? b.tz : b.z + (b.vz || 0) * 0.3, dx = p.x - x, dz = p.z - z, d = hyp(dx, dz), r = b.k === 'pend' ? 4 : 2.2; if (d < r) { ax += dx / (d + 0.1) * (r - d); az += dz / (d + 0.1) * (r - d); if (d < 1.2 && b.pink && p.id === SMUDGE) inp.sk = true; } }
   }
   for (const u of G.puds) { const dx = p.x - u.x, dz = p.z - u.z, d = hyp(dx, dz); if (d < 2) { ax += dx * 1.2; az += dz * 1.2; } }
   for (const f of G.foes) { const dx = p.x - f.x, dz = p.z - f.z, d = hyp(dx, dz); if (d < 3 && f.grab !== q.id) { ax += dx / (d + 0.1) * 1.4; az += dz / (d + 0.1) * 1.4; } }
-  inp.x = gx + ax * 1.6; inp.z = gz + az * 1.6; return inp;
+  if (G.L.holes && M.lo !== undefined) { if (p.x < M.lo && ax < 0 || p.x > M.hi && ax > 0) ax = 0; }
+  if (sp && (sp.k === 'boil' || sp.k === 'cups')) { ax *= 0.4; az *= 0.4; } inp.x = gx + ax * 1.6; inp.z = gz + az * 1.6; return inp;
 }
 
 // ---------- Escapes ----------
 function botRun(p, dt) {
-  const r = G.run, inp = {}; const bad = l => r.ob.some(o => !o.done && (o.side < 0 || o.side === p.id) && o.lane === l && (o.t === 'crate' || o.t === 'blob') && o.z - r.d > -0.5 && o.z - r.d < 8.5);
-  const ahead = r.ob.filter(o => !o.done && (o.side < 0 || o.side === p.id) && o.z - r.d > 0 && o.z - r.d < r.sp);
-  for (const o of ahead) { const a = o.z - r.d; if (o.t === 'hurdle' && o.lane === p.lane && a < r.sp * 0.2) inp.jp = true; if (a < r.sp * 0.7 && (o.t === 'wall' && p.id === SMUDGE || o.t === 'gap' && p.id === NIB)) inp.sk = true; if (o.t === 'gap' && a < 3) inp.jp = true; }
-  const key = ahead.find(o => o.t === 'key' && !(o.got && o.got[p.id])); let want = p.lane; if (bad(p.lane)) want = [0, -1, 1].filter(l => !bad(l)).sort((a, b) => Math.abs(a - p.lane) - Math.abs(b - p.lane))[0] ?? p.lane; else if (key && !bad(key.lane)) want = key.lane;
+  const r = G.run, inp = {}, q = G.p[1 - p.id], cost = [0, 0, 0], near = [99, 99, 99], low = Math.max(8.5, r.sp * 0.62); let go = null; // go: the next thing I want to run into, as lanes
+  for (let k = r.i0; k < r.ob.length; k++) {
+    const o = r.ob[k], a = o.z - r.d, L = o.lane + 1; if (a > r.sp * 1.1) break; if (a < -0.5 || o.done || o.side >= 0 && o.side !== p.id || o.got && o.got[p.id]) continue;
+    if (['crate', 'blob', 'slide', 'fall'].includes(o.t)) { if (a < low) { cost[L] += 30 - a; near[L] = Math.min(near[L], a); } }
+    else if (o.t === 'roller' || o.t === 'hurdle' && o.lane === p.lane) { if (a > 0 && a < r.sp * 0.2) inp.jp = true; }
+    else if (o.t === 'wall' && p.id === SMUDGE || o.t === 'gap' && p.id === NIB) { if (a < r.sp * 0.7) inp.sk = true; if (o.t === 'gap' && a < 3) inp.jp = true; }
+    else if (o.t === 'doors') { if (!go) go = { a, l: [o.to[p.id]] }; }
+    else if (['key', 'spring', 'duet'].includes(o.t)) { if (!go) go = { a, z: o.z, d: o.t === 'duet', l: [o.lane] }; else if (go.z === o.z) go.l.push(o.lane); }
+  }
+  let want = p.lane; const dist = (a, b) => Math.abs(a - p.lane) - Math.abs(b - p.lane), ls = go ? go.l.filter(l => near[l + 1] > go.a) : [];
+  if (ls.length) want = (go.d && ls.length > 1 ? ls.filter(l => l !== q.lane) : ls).sort(dist)[0]; else if (cost[p.lane + 1] > 0) want = [0, -1, 1].sort((a, b) => cost[a + 1] - cost[b + 1] || dist(a, b))[0];
   if (want !== p.lane && Math.abs(p.rx - p.lane * LW) < 0.4) inp.lc = Math.sign(want - p.lane); if (bossOn() && Math.random() < dt * 4) inp.sk = true; return inp;
 }
 
@@ -196,7 +219,44 @@ const NEXT = [
     if (d < 160) return [6, 165];
     if (d < 186) return [4, 190];
     return p.y < 14 ? [4, 190] : [0, 213];
-  }]];
+  }],
+  // --- the attic
+  [(p, q, d, hd) => {
+    if (d < 62) for (const [a, w, sw] of [[22.3, 20.4, 0], [38.4, 36.6, 33], [54.4, 52.6, 49]]) if (d < a) return sw && hd < a - 8 ? flick(p, 1, -7, sw) : !sig('dark') ? [-7, a + 12] : [-7, w];
+    if (hd < 62.6) return flick(p, 1, -7, 66);
+    if (d < 90.4) return ferry(p, id('pa'), 72, 93);
+    if (hd < 90.4 && !sig('sb')) return pilot(p, q, id('pb'), [[9, 78.4], [9, 81.4], [5, 83.6], [5, 86], [7, 88]]);
+    return toys(p, q, d, hd, 'sa', 'sb', -7);
+  }, (p, q, d, hd) => {
+    if (d < 62) for (const [a, w, sw] of [[22.3, 20.4, 0], [38.4, 36.6, 33], [54.4, 52.6, 49]]) if (d < a) return sw && hd < a + 7.8 ? flick(p, 0, 7, sw) : sig('dark') ? [7, a + 12] : [7, w];
+    if (hd < 90.4) return pilot(p, q, id('pa'), [[-9, 78], [-9, 84], [-7, 88]]);
+    if (d < 90.4) return ferry(p, id('pb'), 72, 93);
+    return toys(p, q, d, hd, 'sb', 'sa', 7);
+  }],
+  // --- the blank page
+  [(p, q, d, hd) => page6(p, q, d, hd, -1), (p, q, d, hd) => page6(p, q, d, hd, 1)]];
+// Step on the light switch until it is as my partner needs it (1 dark, 0 light), then stand clear
+function flick(p, want, x, d) { return !!G.sig.dark === !!want || hyp(p.x - x, p.z + d) < 1.4 ? [x, d - 2.4] : [x, d]; }
+function ferry(p, e, wait, end) { // ride the stage my partner is steering
+  if (p.gid === e.i) return -e.cz > e.d1 - 0.5 ? [e.x, end] : [e.cx, -e.cz]; return -e.cz < e.d0 + 0.4 && Math.abs(e.cx - e.x) < 2.6 ? [e.cx, -e.cz] : [e.x, wait];
+}
+function pilot(p, q, e, route) { // walk on the mat so that my partner's stage goes round the springs
+  const on = q.gid === e.i || !q.onG && Math.abs(q.z - e.cz) < 2 && Math.abs(q.x - e.cx) < 2; M.leg = on ? M.leg || 0 : 0; let w = [e.x, e.d0]; if (on) { while (M.leg < route.length - 1 && hyp(e.cx - route[M.leg][0], -e.cz - route[M.leg][1]) < 0.7) M.leg++; w = route[M.leg]; }
+  return [e.px + ((w[0] - e.x0) / (e.x1 - e.x0) * 2 - 1) * e.ps, e.pd + ((w[1] - e.d0) / (e.d1 - e.d0) * 2 - 1) * e.ps];
+}
+function toys(p, q, d, hd, mine, his, x) { // find the wanted toys, then the train, then out
+  if (d < 112) { const e = id(mine); if (d < 99) return [x, 101]; if (sig(mine)) return sig(his) ? [x, 117] : [x, 108.6]; const k = toyX(e, e.want[e.rd]), back = -e.z - 2.2; return e.stepOn >= 0 || Math.abs(p.x - k) > 0.3 ? [d > back + 0.4 ? p.x : k, back] : [k, -e.z]; }
+  const t = id('tr'), s = Math.sign(x); if (d > 179.6) return d < 201 ? [s * 3, sig('a5') ? 204 : 186] : [0, 208]; if (t.v > t.d1 - t.d0 - 0.1) return [s * 3, 184]; if (p.gid === t.i || d > 123.4) return [s * 2.5, -t.cz]; return [s * 3, 126];
+}
+function page6(p, q, d, hd, s) {
+  const x = s * 7, side = s * 2.4;
+  if (d < 40.4) { if (hd < 14) return [x, 16.6]; return d > hd + 1.7 ? null : [x, Math.min(43, hd + 1.7)]; }
+  if (d < 60.4) { const m = s < 0 ? 'da' : 'db', o = s < 0 ? 'db' : 'da', e = id(m); if (hd < 40.6) return null; if (sig(m)) return sig(o) ? [x, 66] : [x, 57.6]; const [dx, dz] = dotAt(e, e.seq[e.prog]); return e.fired && e.stepOn === e.seq[e.prog] ? [e.x, -e.z + 3.6] : [dx, -dz]; }
+  if (d < 81) return [side, sig('a6') ? 86 : 72]; if (d < 87.4 && hd < 82.6) return [side, 85];
+  for (const [g, w, a, b2] of [['c1', 102.6, 0, 112], ['c2', 114.4, 0, 119.6], ['c3', 121.6, -3.4, 124.6], ['c4', 125.6, 3.4, 128.4], ['c5', 135.4, 0, 139.6], ['c6', 141.4, 0, 151]]) { if (d > (g === 'c3' || g === 'c4' ? w + 1 : w + 1.4)) continue; const e = id(g); return e.t === 'wall' ? e.on ? [side, w] : [side, b2] : e.on ? [a || side, b2] : [a && g === 'c4' ? -3.4 : side, w - (g === 'c4' ? 1 : 0)]; }
+  if (d < 164.6) return d < 157 && hd < d - 3 ? null : [side, 166]; if (d < 172 && id('c7').on) return [side, 166.4];
+  if (d < 186) return sig('ink') ? [0, 195] : [s * 6, 184]; return [0, 195];
+}
 const gasOff = s => sig(s) && G.L.el.every(e => e.t !== 'fire' || e.off !== s || e.k < 0.3), beltOn = s => sig(s) && G.L.el.every(e => e.t !== 'belt' || e.when !== s || e.bv > 3);
 function cook(p) { // my turn at the pot, or stand back
   const s = id('soup'), e = G.L.el.find(o => o.t === 'bins' && o.who === p.id), n = s.seq[s.prog], mine = n && n[0] === p.id, back = e.z + 2, x = keyX(e, mine ? n[1] : 1.5);
@@ -231,6 +291,9 @@ function botAdv(p, q, dt) {
   if (a) {
     if (a.wave >= 0) return botFight(p, q, dt, -(a.d0 + a.d1) / 2 - 1, a.w / 2 - 2);
     return walk(p, [p.id ? 5 : -5, a.d0 + 4], inp);
+  }
+  const tr = L.el[p.gid]; if (tr && tr.t === 'train' && tr.v > 0.5 && tr.v < tr.d1 - tr.d0 - 0.2 && G.foes.length) { // fighting on the train: keep off the edges
+    const f = botFight(p, q, dt, tr.cz - 1.5, 2.6), ex = p.x - tr.cx, ez = p.z - tr.cz; if (Math.abs(ex) > 2.9) f.x = -Math.sign(ex); if (Math.abs(ez) > 4.2) f.z = -Math.sign(ez); f.at = true; if (p.onG && Math.abs(ex) < 3.2) return f; if (!p.onG) return { ...f, x: -ex * 0.4, z: -ez * 0.3 }; return f;
   }
   if (q.down && !split(p) && !split(q) && Math.abs(hd - d) < 14 && Math.abs(q.y - p.y) < 3) return walk(p, [q.x, hd], inp);
   if (p.onG || !M.goal || p.vy < -18 || G.time - (p.lift || -9) < 0.1) {

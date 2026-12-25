@@ -1,12 +1,12 @@
 // Nib, Smudge, the doodle enemies and the three bosses, all sculpted in code.
 import { THREE, C, Kit, g, Hose, meshOf, MAT, OUT, toon } from './gfx.js';
-import { FOE2, EYES2, MOVES2 } from './models2.js';
+import { FOE2, EYES2, MOVES2, BOSS2, LIVE2 } from './models2.js';
 const lerp = (a, b, t) => a + (b - a) * t;
 const obj = () => new THREE.Object3D();
 const EYE = {};
 // Pie-cut eye: a cream ball with a black pupil that has a slice missing. Looks along +z.
-export function eye(w, h, d = 0.4) {
-  const o = obj(), k = [w, h].join(); if (!EYE[k]) { const a = new Kit().add(g.sph(1, 14, 10), C.cream, 0, 0, 0, { s: [w, h, w * d], g: 0.05 }); const q = new THREE.CircleGeometry(1, 20, Math.PI * 0.42, Math.PI * 1.72); const b = new Kit().add(q, C.ink, 0, 0, 0, { s: [w * 0.55, h * 0.62, 1], g: 0 }); EYE[k] = [a.geo(), b.geo()]; }
+export function eye(w, h, d = 0.4, cs = [C.cream, C.ink]) {
+  const o = obj(), k = [w, h, cs].join(); if (!EYE[k]) { const a = new Kit().add(g.sph(1, 14, 10), cs[0], 0, 0, 0, { s: [w, h, w * d], g: 0.05 }); const q = new THREE.CircleGeometry(1, 20, Math.PI * 0.42, Math.PI * 1.72); const b = new Kit().add(q, cs[1], 0, 0, 0, { s: [w * 0.55, h * 0.62, 1], g: 0 }); EYE[k] = [a.geo(), b.geo()]; }
   const e = meshOf(EYE[k][0], { shadow: false, recv: false }), p = meshOf(EYE[k][1], { line: false, shadow: false, recv: false }); p.position.set(w * 0.08, -h * 0.04, w * d + 0.012); p.userData.keep = 1; e.add(p); o.add(e); o.pupil = p; o.ball = e; o.w = w; o.h = h; return o;
 }
 const look = (e, x, y, blink) => { e.pupil.position.x = e.w * 0.3 * x; e.pupil.position.y = e.h * 0.28 * y; e.ball.scale.y = blink ? 0.08 : 1; };
@@ -82,7 +82,9 @@ export class FoeView {
 }
 
 // ---------- Bosses (about 7 to 10 tall, looking along +z) ----------
-const big = (s, c = C.white) => { const k = new Kit(); k.add(g.sph(0.115), c, 0, 0, 0); for (const x of [-0.075, 0, 0.075]) k.add(g.sph(0.058, 8, 6), c, x, -0.02, 0.1); k.add(g.sph(0.055, 8, 6), c, 0.11, 0.03, 0.02); k.add(g.tor(0.075, 0.03, 7, 10, 5), c, 0, 0, -0.09); const m = k.mesh(); m.scale.setScalar(s); return m; };
+export const big = (s, c = C.white) => { const k = new Kit(); k.add(g.sph(0.115), c, 0, 0, 0); for (const x of [-0.075, 0, 0.075]) k.add(g.sph(0.058, 8, 6), c, x, -0.02, 0.1); k.add(g.sph(0.055, 8, 6), c, 0.11, 0.03, 0.02); k.add(g.tor(0.075, 0.03, 7, 10, 5), c, 0, 0, -0.09); const m = k.mesh(); m.scale.setScalar(s); return m; };
+// the last boss has no gloves, he holds a pair of rubbers
+const rubber = () => { const m = new Kit().add(g.box(0.42, 0.2, 0.26, 0.04), 0xe9e4d6, 0, 0, 0).add(g.box(0.2, 0.215, 0.275, 0.02), C.ink, -0.02, 0, 0, { noline: 1 }).mesh(); m.scale.setScalar(4.6); m.rotation.z = 0.5; return m; };
 const armorG = () => FG.arm || (FG.arm = new Kit().add(g.box(1.9, 1.6, 0.3, 0.14), C.greyL, 0, 0, 0).add(g.box(1.7, 0.07, 0.34, 0.01), C.greyD, 0, 0.42, 0, { rz: 0.55, noline: 1 }).add(g.box(1.9, 0.07, 0.34, 0.01), C.greyD, 0, 0.1, 0, { rz: 0.55, noline: 1 }).add(g.box(1.9, 0.07, 0.34, 0.01), C.greyD, 0, -0.2, 0, { rz: 0.55, noline: 1 }).add(g.box(1.2, 0.07, 0.34, 0.01), C.greyD, 0.2, -0.5, 0, { rz: 0.55, noline: 1 }).geo());
 export class BossView {
   constructor(i, def) {
@@ -97,15 +99,17 @@ export class BossView {
       const cr = new Kit().add(g.cyl(0.1, 0.1, 0.9, 8), C.goldD, 0.45, 0, 0, { rz: Math.PI / 2 }).add(g.cyl(0.1, 0.1, 0.9, 8), C.goldD, 0.9, 0.4, 0).add(g.sph(0.22, 10, 8), C.red, 0.9, 0.95, 0); this.crank = cr.mesh(); this.crank.position.set(2.6, 1.8, 0); b.add(this.crank);
       const mu = new Kit(); for (const s of [-1, 1]) { mu.add(g.sph(0.42, 12, 8), C.ink, s * 0.42, 0, 0, { s: [1.3, 0.7, 0.6], rz: s * -0.25 }); mu.add(g.tor(0.4, 0.12, Math.PI, 12, 6), C.ink, s * 1.15, 0.12, 0, { rz: s > 0 ? Math.PI * 1.02 : Math.PI * 0.98 }); } this.must = mu.mesh(); this.must.position.set(0, 1.55, 2.3); b.add(this.must);
       this.face([0, 2.35, 2.12], 0.95, 0.55, 0.72); this.mo = [0, 0.95, 2.2, 0.42]; this.sh = [2.6, 2.4, 4.3];
-    } else {
+    } else if (BOSS2[i]) BOSS2[i](this, k, b, { Kit, eye });
+    else {
       k.add(g.box(4, 6, 3, 0.2), C.wood, 0, 4.6, 0, { g: 0.35 }); k.add(g.box(4.5, 0.5, 3.4, 0.12), C.woodD, 0, 1.75, 0); k.add(g.box(4.6, 0.4, 3.5, 0.12), C.woodD, 0, 7.75, 0); for (const s of [-1, 1]) { k.add(g.box(3.5, 0.4, 4, 0.12), C.greenD, s * 1.35, 8.95, 0, { rz: s * -0.72 }); for (let j = 0; j < 3; j++) k.add(g.sph(0.3, 8, 6), C.green, s * (0.7 + j * 0.62), 9.35 - j * 0.55, 1.95, { s: [1.3, 0.7, 0.4], rz: s * -0.7 }); } k.add(g.box(2.6, 1.5, 2.8, 0.05), C.wood, 0, 8.35, 0); k.add(g.box(1.05, 1.05, 0.12, 0.05), C.ink, 0, 8.5, 1.45);
       k.add(g.cyl(1.95, 1.95, 0.3, 28), C.gold, 0, 6.1, 1.5, { rx: Math.PI / 2 }); k.add(g.cyl(1.72, 1.72, 0.36, 28), C.cream, 0, 6.1, 1.52, { rx: Math.PI / 2, noline: 1, g: 0 }); for (let j = 0; j < 12; j++) { const a = j / 12 * 6.283; k.add(g.box(0.1, j % 3 ? 0.2 : 0.36, 0.05, 0.02), C.ink, Math.sin(a) * 1.48, 6.1 + Math.cos(a) * 1.48, 1.71, { rz: -a, noline: 1 }); } k.add(g.box(2.3, 2.2, 0.1, 0.05), C.ink, 0, 3.1, 1.5); for (const s of [-1, 1]) { k.add(g.cyl(0.05, 0.05, 1.7, 6), C.goldD, s * 1.6, 0.9, 0.9); k.add(g.lathe([[0, 0], [0.28, 0.1], [0.28, 0.9], [0, 1.05]], 10), C.gold, s * 1.6, -0.35, 0.9); }
       const pd = new Kit().add(g.cyl(0.07, 0.07, 3.2, 6), C.goldD, 0, -1.6, 0).add(g.cyl(0.62, 0.62, 0.2, 20), C.gold, 0, -3.3, 0, { rx: Math.PI / 2 }).add(g.star(0.35, 0.1), C.goldD, 0, -3.3, 0.14); this.pend = pd.mesh(); this.pend.position.set(0, 4.1, 1.75); b.add(this.pend); this.bird = new Kit().add(g.sph(0.42, 12, 8), C.red, 0, 0, 0).add(g.cone(0.16, 0.5, 6), C.gold, 0, -0.05, 0.5, { rx: Math.PI / 2 }).add(g.sph(0.1, 8, 6), C.white, -0.18, 0.15, 0.35).add(g.sph(0.1, 8, 6), C.white, 0.18, 0.15, 0.35).mesh(); this.bird.position.set(0, 8.5, 1); b.add(this.bird);
       this.face([0, 6.35, 1.75], 0.62, 0.42, 0.58); this.mo = [0, 5.25, 1.78, 0.36]; this.sh = [2, 5, 3.6]; this.yo = 0.6;
     }
     this.main = k.mesh(); b.add(this.main); this.lip = new Kit().add(g.sph(1, 16, 10), C.redD, 0, 0, 0, { s: [this.mo[3], this.mo[3] * 0.5, 0.14] }).add(g.box(this.mo[3] * 1.1, this.mo[3] * 0.16, 0.16, 0.02), C.cream, 0, this.mo[3] * 0.32, 0.06, { noline: 1 }).add(g.sph(1, 10, 8), C.pinkD, 0, -this.mo[3] * 0.24, 0.05, { s: [this.mo[3] * 0.5, this.mo[3] * 0.2, 0.12], noline: 1 }).mesh({ shadow: false }); this.lip.position.set(this.mo[0], this.mo[1], this.mo[2]); b.add(this.lip);
-    for (const s of [-1, 1]) { const h = new Hose(0.16, C.ink, 10), gl = big(5.2); b.add(h.mesh); b.add(gl); this.arms.push({ s, h, gl, x: s * this.sh[2], y: 2, z: 1.5 }); }
-    this.pl = def.arm.map(a => { const m = meshOf(armorG()); m.position.set(...a); b.add(m); m.rotation.z = (Math.sin(a[0] * 9 + a[1]) * 0.12); return m; });
+    if (this.hd) for (const m of [...this.eyes, ...this.brow, this.lip]) this.hd.add(m);
+    for (const s of [-1, 1]) { const h = new Hose(0.16, C.ink, 10), gl = this.rubber ? rubber() : big(5.2); b.add(h.mesh); b.add(gl); this.arms.push({ s, h, gl, x: s * this.sh[2], y: 2, z: 1.5 }); }
+    this.pl = def.arm.map(a => { const m = meshOf(armorG()); m.position.set(...a); (this.hd || b).add(m); m.rotation.z = (Math.sin(a[0] * 9 + a[1]) * 0.12); return m; });
   }
   face(c, dx, w, h) { this.eyes = [-1, 1].map(s => { const e = eye(w, h, 0.3); e.position.set(c[0] + s * dx, c[1], c[2]); this.b.add(e); return e; }); this.brow = [-1, 1].map(s => { const m = new Kit().add(g.box(w * 2.1, 0.2, 0.2, 0.08), this.i === 0 ? C.cream : C.ink, 0, 0, 0).mesh({ shadow: false }); m.position.set(c[0] + s * dx, c[1] + h * 1.12, c[2] + 0.25); this.b.add(m); return m; }); this.fc = c; }
   update(b, dt, t, tx, mats) {
@@ -115,7 +119,7 @@ export class BossView {
     const mo = b.act > 0 ? 1.9 : b.dead ? 1.5 : 1 + Math.sin(t * 3) * 0.06; this.lip.scale.y = mo;
     this.arms.forEach((a, i) => { let x = a.s * this.sh[2], y = 2 + Math.sin(t * 2.4 + i * 2) * 0.35 - (this.yo || 0), z = 1.8; if (b.tele) { y = this.sh[1] + 2.2; z = 0.5; } if (b.act > 0) { y = this.sh[1] + 0.4; z = 4; x *= 0.85; } if (b.hopT > 0) y = this.sh[1] + 3; if (b.dead) { y = this.sh[1] + 2 + Math.sin(t * 20 + i) * 0.7; } const k = Math.min(1, dt * 12); a.x = lerp(a.x, x, k); a.y = lerp(a.y, y, k); a.z = lerp(a.z, z, k); a.gl.position.set(a.x, a.y, a.z); a.h.set(a.s * this.sh[0], this.sh[1], 0.4, a.x, a.y, a.z, a.s * (this.sh[2] + 0.9), (this.sh[1] + a.y) / 2 - 0.9, a.z * 0.4); });
     this.pl.forEach((m, i) => { const v = b.arm ? b.arm[i] : 0, on = v > 0; m.userData.k = lerp(m.userData.k || 0, on ? 1 : 0, Math.min(1, dt * 10)); m.visible = m.userData.k > 0.05; m.scale.setScalar(m.userData.k * (0.72 + 0.28 * Math.min(1, v / this.def.plate)) * (this.i === 2 ? 0.85 : 1)); m.position.x = this.def.arm[i][0] + (b.hit > 0 ? Math.sin(t * 70 + i) * 0.06 : 0); });
-    if (this.i === 1) { this.disc.rotation.y -= dt * (3 + ang * 3); this.crank.rotation.x += dt * (4 + ang * 3); this.horn.scale.setScalar(b.act > 0 ? 1.14 : 1 + Math.sin(t * 6) * 0.015); this.must.rotation.z = Math.sin(t * 5) * 0.05; } if (this.i === 2) { this.pend.rotation.z = Math.sin(t * (2.6 + ang)) * 0.42; this.bird.position.z = lerp(this.bird.position.z, b.act > 0 ? 2.6 : 0.9, Math.min(1, dt * 14)); }
+    if (this.i === 1) { this.disc.rotation.y -= dt * (3 + ang * 3); this.crank.rotation.x += dt * (4 + ang * 3); this.horn.scale.setScalar(b.act > 0 ? 1.14 : 1 + Math.sin(t * 6) * 0.015); this.must.rotation.z = Math.sin(t * 5) * 0.05; } if (this.i === 2) { this.pend.rotation.z = Math.sin(t * (2.6 + ang)) * 0.42; this.bird.position.z = lerp(this.bird.position.z, b.act > 0 ? 2.6 : 0.9, Math.min(1, dt * 14)); } if (LIVE2[this.i]) LIVE2[this.i](this, b, dt, t, ang);
     const fl = b.hit > 0 && b.bare > 0; if (this.main.material !== (fl ? mats.flash : MAT)) this.main.material = fl ? mats.flash : MAT;
   }
 }

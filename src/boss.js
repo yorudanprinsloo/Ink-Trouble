@@ -1,15 +1,16 @@
-// The three boss fights, plus Doodle Rush (endless waves). Rules run on the host.
-import { G, H, R, HITS, VIEW, ev, req, clamp, approach, hyp, sfx, fx, pop, hurtMe, DIFF, NIB, SMUDGE } from './core.js';
+// The boss fights. Rules run on the host. The three later bosses are in boss2.js.
+import { G, H, R, HITS, NETX, VIEW, ev, req, clamp, approach, hyp, sfx, fx, pop, hurtMe, DIFF, NIB, SMUDGE } from './core.js';
 import { shoot, lobAt } from './bullets.js';
 import { spawnFoe } from './foes.js';
+import { BARON, JACK, BLANK, stepStrips } from './boss2.js';
 
 export const BZ = -12;
-const at = (t, pt, x) => pt < x && t >= x;
-const rand = (a, b) => a + Math.random() * (b - a);
-const tgt = () => { const a = G.p.filter(p => !p.down); return a.length ? a[Math.floor(Math.random() * a.length)] : G.p[0]; };
+export const at = (t, pt, x) => pt < x && t >= x;
+export const rand = (a, b) => a + Math.random() * (b - a);
+export const tgt = () => { const a = G.p.filter(p => !p.down); return a.length ? a[Math.floor(Math.random() * a.length)] : G.p[0]; };
 const REG = { x0: -13, x1: 13, z0: -8, z1: 8.5 };
-const minions = (b, list) => { if (G.foes.length > 3) return; list.forEach((k, i) => spawnFoe(k, (i - (list.length - 1) / 2) * 7 + rand(-1, 1), 0, -5 + rand(-1, 2), REG)); };
-const ring = (x, z, spd) => shoot({ k: 'ring', x, y: 0, z, spd, r: 0, life: 26 / spd });
+export const minions = (b, list) => { if (G.foes.length > 3) return; list.forEach((k, i) => spawnFoe(k, (i - (list.length - 1) / 2) * 7 + rand(-1, 1), 0, -5 + rand(-1, 2), REG)); };
+export const ring = (x, z, spd) => shoot({ k: 'ring', x, y: 0, z, spd, r: 0, life: 26 / spd });
 
 export const BOSSES = [
   { key: 'blotto', name: "OL' BLOTTO", sub: 'the bad-tempered ink bottle', hp: 290, plate: 9, bare: 6, tune: 'boss1', core: [0, 3, 2.6], w: 3,
@@ -47,14 +48,16 @@ export const BOSSES = [
       crew: { tele: 0.4, dur: 1, run(b, t, pt) { if (at(t, pt, 0)) minions(b, ['shield', 'clip']); } }
     } }
 ];
+BOSSES.push(BARON, JACK, BLANK);
 export const bdef = () => BOSSES[G.boss.i];
 export function startBoss(i) {
   const d = BOSSES[i], hp = Math.round(d.hp * DIFF[G.diff].boss);
-  G.boss = { i, x: 0, tx: 0, y: 0, hp, max: hp, ph: 0, arm: d.arm.map(() => d.plate), bare: 0, cur: '', ct: 0, wait: 2, last: '', act: 0, fl: null, hopT: 0, tele: 0, hit: 0, anim: 0, dead: 0, rage: 0 };
+  G.boss = { i, x: 0, tx: 0, y: 0, hp, max: hp, ph: 0, arm: d.arm.map(() => d.plate), bare: 0, cur: '', ct: 0, wait: 2, last: '', act: 0, fl: null, sp: null, hopT: 0, tele: 0, hit: 0, anim: 0, dead: 0, rage: 0 };
 }
 export function hostBoss(dt) {
   const b = G.boss, d = bdef(), rate = DIFF[G.diff].rate;
-  if (b.fl) b.fl.t += dt; if (b.dead) return;
+  if (b.fl) b.fl.t += dt; if (b.sp) b.sp.t += dt; if (b.dead) return;
+  if (b.fin) { b.sup = (b.sup || 0) - dt; if (b.sup <= 0) { b.sup = 3.4; ring(b.x, BZ + 1, 8); ev('banner', 'DRAW THE ENDING! BOTH PRESS SUPER!', 2.6); } G.sup = 100; return; }
   if (b.bare > 0) { b.bare -= dt; if (b.bare <= 0) { b.arm = d.arm.map(() => d.plate); sfx('ledge'); fx('scrib', b.x, d.core[1], BZ + 2.5); } }
   b.x = approach(b.x, b.tx, (2.5 + b.ph) * dt);
   if (b.rage > 0) { b.rage -= dt; return; }
@@ -68,14 +71,17 @@ export function hostBoss(dt) {
   }
 }
 export function cosBoss(dt) { // looks only, both phones
-  const b = G.boss; b.anim += dt; b.act = Math.max(0, b.act - dt); b.hit = Math.max(0, b.hit - dt); b.hopT = Math.max(0, b.hopT - dt); b.y = b.hopT > 0 ? Math.sin((0.6 - b.hopT) / 0.6 * Math.PI) * 2 : 0; if (b.dead) b.dead += dt;
+  const b = G.boss; stepStrips(); if (b.sp && NETX.role === 'client') b.sp.t += dt; b.anim += dt; b.act = Math.max(0, b.act - dt); b.hit = Math.max(0, b.hit - dt); b.hopT = Math.max(0, b.hopT - dt); b.y = b.hopT > 0 ? Math.sin((0.6 - b.hopT) / 0.6 * Math.PI) * 2 : 0; if (b.dead) b.dead += dt;
 }
 export function floodTouch(p) { const f = G.boss && G.boss.fl; if (f && f.st === 'on' && f.t > 0.25 && p.y < 1 && !p.down) hurtMe(p, 0, 0); }
-function dmg(n) {
-  const b = G.boss, d = bdef(); if (b.dead || G.st !== 'play') return; b.hp -= n; b.hit = 0.08; G.sup = Math.min(100, G.sup + n * 0.22);
-  if (b.hp <= 0) { b.hp = 0; b.dead = 0.01; b.fl = null; b.cur = ''; ev('ko'); return; }
+// Something stunned him: armour off, and he just sits there
+export function dazed(b, txt) { b.sp = null; b.cur = ''; b.wait = 1; b.rage = 2.2; b.arm = b.arm.map(() => 0); b.bare = bdef().bare + 2; b.hit = 0.05; ev('banner', txt, 2); ev('clearbul'); ev('shake', 0.6); sfx('exposed'); pop('BARE! INK HIM!', b.x, bdef().core[1] + 3, BZ + 3, 'gold'); }
+function dmg(n, sup) {
+  const b = G.boss, d = bdef(); if (b.dead || G.st !== 'play' || b.fin && !sup || b.sp && b.sp.k === 'cups' && !sup) return; b.hp -= n;
+  if (d.fin && b.hp <= 0 && !sup && !b.fin) { b.hp = 1; b.fin = 1; b.cur = ''; b.sp = null; b.sup = 0; b.hit = 0.08; ev('clearbul'); G.foes = []; ev('shake', 1); sfx('slam'); return; } if (b.fin) b.hp = 0; b.hit = 0.08; G.sup = Math.min(100, G.sup + n * 0.22);
+  if (b.hp <= 0) { b.hp = 0; b.dead = 0.01; b.fl = b.sp = null; b.cur = ''; ev('ko'); return; }
   const ph = b.hp < b.max * 0.34 ? 2 : b.hp < b.max * 0.68 ? 1 : 0;
-  if (ph > b.ph) { b.ph = ph; b.rage = 1.6; b.cur = ''; b.fl = null; b.wait = 0.6; ev('clearbul'); ev('banner', d.name + (ph > 1 ? ' IS BOILING OVER!' : ' IS FURIOUS!'), 2); ev('shake', 0.8); sfx('slam'); }
+  if (ph > b.ph) { b.ph = ph; b.rage = 1.6; b.cur = ''; b.fl = b.sp = null; b.wait = 0.6; ev('clearbul'); ev('banner', d.name + (ph > 1 ? ' IS BOILING OVER!' : ' IS FURIOUS!'), 2); ev('shake', 0.8); sfx('slam'); }
 }
 H.clearbul = () => { G.bul.forEach(b => VIEW.fx('dust', b.x, b.y, b.z)); G.bul = []; };
 H.ko = () => { H.clearbul(); G.foes = []; G.st = 'ko'; G.stT = 0; if (G.boss) G.boss.dead = 0.01; VIEW.sfx('ko'); VIEW.shake(1); };
@@ -85,26 +91,27 @@ R.dp = (who, k) => {
 };
 R.db = who => { const b = G.boss; if (b) dmg(who === NIB ? (b.bare > 0 ? 1 : 0.18) : (b.bare > 0 ? 0.35 : 0)); };
 const wp = o => { const b = G.boss; return [b.x + o[0], b.y + o[1], BZ + o[2]]; };
-HITS.plate = { pos: t => G.boss && !G.boss.dead && G.boss.arm[t.j] > 0 ? wp(bdef().arm[t.j]) : null, hit: (who, t) => req(who, 'dp', t.j) };
-HITS.core = { pos: () => G.boss && !G.boss.dead ? wp(bdef().core) : null, hit: who => req(who, 'db') };
+const away = () => G.boss.sp && G.boss.sp.k === 'cups' || G.boss.fin; // hiding, or past hurting
+HITS.plate = { pos: t => G.boss && !G.boss.dead && !away() && G.boss.arm[t.j] > 0 ? wp(bdef().arm[t.j]) : null, hit: (who, t) => req(who, 'dp', t.j) };
+HITS.core = { pos: () => G.boss && !G.boss.dead && !away() ? wp(bdef().core) : null, hit: who => req(who, 'db') };
 export function bossTarget(p) {
-  const b = G.boss; if (!b || b.dead) return null;
+  const b = G.boss; if (!b || b.dead || away()) return null;
   if (p.id === SMUDGE && b.bare <= 0) { const j = b.arm.findIndex(v => v > 0); return j < 0 ? null : { k: 'plate', j }; }
   return { k: 'core' };
 }
 // Team move: both friends press SUPER within a couple of seconds.
 R.super = who => {
   if (G.sup < 100 || G.st !== 'play') return; G.supP[who] = G.time; const o = 1 - who;
-  if (G.time - G.supP[o] < 2.5) { G.sup = 0; G.supP = [-9, -9]; ev('boom'); if (G.boss) dmg(G.boss.max * 0.1); for (const f of [...G.foes]) { if (f.grab >= 0) ev('free', f.grab, 1 - f.grab); f.hp = 0; } if (G.rush) G.rush.score += G.foes.length * 10; G.foes = []; for (const p of G.p) if (!p.down) ev('heal', p.id, Math.min(DIFF[G.diff].hp, p.hp + 1)); }
+  if (G.time - G.supP[o] < 2.5) { G.sup = 0; G.supP = [-9, -9]; ev('boom'); if (G.boss) dmg(G.boss.max * 0.1, 1); for (const f of [...G.foes]) { if (f.grab >= 0) ev('free', f.grab, 1 - f.grab); f.hp = 0; } if (G.rush) G.rush.score += G.foes.length * 10; G.foes = []; for (const p of G.p) if (!p.down) ev('heal', p.id, Math.min(DIFF[G.diff].hp, p.hp + 1)); }
   else ev('banner', (who ? 'NIB' : 'SMUDGE') + ', HIT SUPER NOW!', 2.2);
 };
 H.boom = () => { H.clearbul(); VIEW.shake(1.2); VIEW.sfx('ko'); VIEW.fx('boom', 0, 1, G.boss ? -6 : 0); G.banner = { t: 'TEAM SUPER!', until: G.time + 1.8 }; };
 H.heal = (who, hp) => { G.p[who].hp = hp; VIEW.fx('star', G.p[who].x, G.p[who].y + 1.5, G.p[who].z); };
 
 const r1 = v => Math.round(v * 100) / 100;
-export function snapBoss() { const b = G.boss; return b && [b.i, r1(b.x), r1(b.hp), b.max, b.ph, b.arm, r1(b.bare), b.tele, b.act > 0 ? 1 : 0, b.hopT > 0.5 ? 1 : 0, b.hit > 0 ? 1 : 0, b.fl && [b.fl.st, r1(b.fl.t)], b.cur]; }
+export function snapBoss() { const b = G.boss; return b && [b.i, r1(b.x), r1(b.hp), b.max, b.ph, b.arm, r1(b.bare), b.tele, b.act > 0 ? 1 : 0, b.hopT > 0.5 ? 1 : 0, b.hit > 0 ? 1 : 0, b.fl && [b.fl.st, r1(b.fl.t)], b.cur, b.sp, b.fin ? 1 : 0]; }
 export function applyBoss(a) {
-  const b = G.boss; if (!a || !b) return; b.nx = a[1]; b.x += (a[1] - b.x) * 0.4; b.hp = a[2]; b.max = a[3]; b.ph = a[4]; b.arm = a[5]; b.bare = a[6]; b.tele = a[7]; if (a[8]) b.act = 0.2; if (a[9] && b.hopT <= 0) b.hopT = 0.6; if (a[10]) b.hit = 0.08; b.fl = a[11] && { st: a[11][0], t: a[11][1] }; b.cur = a[12];
+  const b = G.boss; if (!a || !b) return; b.nx = a[1]; b.x += (a[1] - b.x) * 0.4; b.hp = a[2]; b.max = a[3]; b.ph = a[4]; b.arm = a[5]; b.bare = a[6]; b.tele = a[7]; if (a[8]) b.act = 0.2; if (a[9] && b.hopT <= 0) b.hopT = 0.6; if (a[10]) b.hit = 0.08; b.fl = a[11] && { st: a[11][0], t: a[11][1] }; b.cur = a[12]; b.fin = a[14]; const s = a[13]; if (!s) b.sp = null; else if (!b.sp || b.sp.k !== s.k) b.sp = { ...s }; else Object.assign(b.sp, s, { t: Math.abs(b.sp.t - s.t) > 0.3 ? s.t : b.sp.t, jab: b.sp.jab });
 }
 
 // ---------- Doodle Rush ----------
