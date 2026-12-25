@@ -231,6 +231,7 @@ export function prepare(L, seed) {
   const rnd = rng(seed);
   for (const e of L.el) {
     e.hw = (e.w || (e.r || 0) * 2) / 2; e.hd = (e.l || (e.r || 0) * 2) / 2; e.cx = e.x; e.cz = e.z; e.dx = e.dz = e.da = 0; e.on = false; if (e.t !== 'launch' && e.t !== 'bounce') e.v = 0;
+    if (e.t === 'pad') { e.on = true; e.bot = e.top - e.h; } // party games draw these themselves
     if (e.t === 'box') { e.on = true; e.bot = e.top - e.h; }
     if (e.t === 'mov') { e.on = true; e.mv = true; e.a = { x: e.x, top: e.top, z: e.z }; e.bot = e.top - e.h; }
     if (e.t === 'draw') { e.rem = 0; e.bot = e.top - e.h; if (e.strip !== undefined) { e.on = true; e.rem = 999; L.holes = true; } }
@@ -256,7 +257,7 @@ export function prepare(L, seed) {
     if (e.t === 'chase') { e.v = e.d0 - 9; e.st = 0; }
     if (e.t === 'dial') { e.tgt = [2 + Math.floor(rnd() * 9), 2 + Math.floor(rnd() * 9)]; e.val = [0, 0]; e.tk = [0, 0]; e.ok = 0; }
   }
-  L.solid = L.el.filter(e => ['box', 'mov', 'draw', 'wall', 'gear', 'orb', 'belt', 'flip', 'pup', 'train', 'tile'].includes(e.t));
+  L.solid = L.el.filter(e => ['box', 'mov', 'draw', 'wall', 'gear', 'orb', 'belt', 'flip', 'pup', 'train', 'tile', 'pad'].includes(e.t));
   L.stars = L.el.filter(e => e.t === 'star').length;
   L.cps.sort((a, b) => a.d - b.d);
   L.end = Math.max(...L.el.filter(e => e.t !== 'deco' && e.z !== undefined).map(e => -e.z));

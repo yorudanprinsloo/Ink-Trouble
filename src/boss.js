@@ -1,5 +1,5 @@
 // The boss fights. Rules run on the host. The three later bosses are in boss2.js.
-import { G, H, R, HITS, NETX, VIEW, ev, req, clamp, approach, hyp, sfx, fx, pop, hurtMe, DIFF, NIB, SMUDGE } from './core.js';
+import { G, H, R, HITS, NETX, VIEW, ev, req, clamp, approach, hyp, sfx, fx, pop, hurtMe, gainSup, maxHp, DIFF, NIB, SMUDGE } from './core.js';
 import { shoot, lobAt } from './bullets.js';
 import { spawnFoe } from './foes.js';
 import { BARON, JACK, BLANK, stepStrips } from './boss2.js';
@@ -50,8 +50,8 @@ export const BOSSES = [
 ];
 BOSSES.push(BARON, JACK, BLANK);
 export const bdef = () => BOSSES[G.boss.i];
-export function startBoss(i) {
-  const d = BOSSES[i], hp = Math.round(d.hp * DIFF[G.diff].boss);
+export function startBoss(i, k = 1) { // k: how tough, 1 is a full fight
+  const d = BOSSES[i], hp = Math.round(d.hp * DIFF[G.diff].boss * k);
   G.boss = { i, x: 0, tx: 0, y: 0, hp, max: hp, ph: 0, arm: d.arm.map(() => d.plate), bare: 0, cur: '', ct: 0, wait: 2, last: '', act: 0, fl: null, sp: null, hopT: 0, tele: 0, hit: 0, anim: 0, dead: 0, rage: 0 };
 }
 export function hostBoss(dt) {
@@ -78,7 +78,7 @@ export function floodTouch(p) { const f = G.boss && G.boss.fl; if (f && f.st ===
 export function dazed(b, txt) { b.sp = null; b.cur = ''; b.wait = 1; b.rage = 2.2; b.arm = b.arm.map(() => 0); b.bare = bdef().bare + 2; b.hit = 0.05; ev('banner', txt, 2); ev('clearbul'); ev('shake', 0.6); sfx('exposed'); pop('BARE! INK HIM!', b.x, bdef().core[1] + 3, BZ + 3, 'gold'); }
 function dmg(n, sup) {
   const b = G.boss, d = bdef(); if (b.dead || G.st !== 'play' || b.fin && !sup || b.sp && b.sp.k === 'cups' && !sup) return; b.hp -= n;
-  if (d.fin && b.hp <= 0 && !sup && !b.fin) { b.hp = 1; b.fin = 1; b.cur = ''; b.sp = null; b.sup = 0; b.hit = 0.08; ev('clearbul'); G.foes = []; ev('shake', 1); sfx('slam'); return; } if (b.fin) b.hp = 0; b.hit = 0.08; G.sup = Math.min(100, G.sup + n * 0.22);
+  if (d.fin && b.hp <= 0 && !sup && !b.fin) { b.hp = 1; b.fin = 1; b.cur = ''; b.sp = null; b.sup = 0; b.hit = 0.08; ev('clearbul'); G.foes = []; ev('shake', 1); sfx('slam'); return; } if (b.fin) b.hp = 0; b.hit = 0.08; gainSup(n * 0.22);
   if (b.hp <= 0) { b.hp = 0; b.dead = 0.01; b.fl = b.sp = null; b.cur = ''; ev('ko'); return; }
   const ph = b.hp < b.max * 0.34 ? 2 : b.hp < b.max * 0.68 ? 1 : 0;
   if (ph > b.ph) { b.ph = ph; b.rage = 1.6; b.cur = ''; b.fl = b.sp = null; b.wait = 0.6; ev('clearbul'); ev('banner', d.name + (ph > 1 ? ' IS BOILING OVER!' : ' IS FURIOUS!'), 2); ev('shake', 0.8); sfx('slam'); }
@@ -102,7 +102,7 @@ export function bossTarget(p) {
 // Team move: both friends press SUPER within a couple of seconds.
 R.super = who => {
   if (G.sup < 100 || G.st !== 'play') return; G.supP[who] = G.time; const o = 1 - who;
-  if (G.time - G.supP[o] < 2.5) { G.sup = 0; G.supP = [-9, -9]; ev('boom'); if (G.boss) dmg(G.boss.max * 0.1, 1); for (const f of [...G.foes]) { if (f.grab >= 0) ev('free', f.grab, 1 - f.grab); f.hp = 0; } if (G.rush) G.rush.score += G.foes.length * 10; G.foes = []; for (const p of G.p) if (!p.down) ev('heal', p.id, Math.min(DIFF[G.diff].hp, p.hp + 1)); }
+  if (G.time - G.supP[o] < 2.5) { G.sup = 0; G.supP = [-9, -9]; ev('boom'); if (G.boss) dmg(G.boss.max * 0.1, 1); for (const f of [...G.foes]) { if (f.grab >= 0) ev('free', f.grab, 1 - f.grab); f.hp = 0; } if (G.rush) G.rush.score += G.foes.length * 10; G.foes = []; for (const p of G.p) if (!p.down) ev('heal', p.id, Math.min(maxHp(p.id), p.hp + 1)); }
   else ev('banner', (who ? 'NIB' : 'SMUDGE') + ', HIT SUPER NOW!', 2.2);
 };
 H.boom = () => { H.clearbul(); VIEW.shake(1.2); VIEW.sfx('ko'); VIEW.fx('boom', 0, 1, G.boss ? -6 : 0); G.banner = { t: 'TEAM SUPER!', until: G.time + 1.8 }; };
@@ -112,17 +112,4 @@ const r1 = v => Math.round(v * 100) / 100;
 export function snapBoss() { const b = G.boss; return b && [b.i, r1(b.x), r1(b.hp), b.max, b.ph, b.arm, r1(b.bare), b.tele, b.act > 0 ? 1 : 0, b.hopT > 0.5 ? 1 : 0, b.hit > 0 ? 1 : 0, b.fl && [b.fl.st, r1(b.fl.t)], b.cur, b.sp, b.fin ? 1 : 0]; }
 export function applyBoss(a) {
   const b = G.boss; if (!a || !b) return; b.nx = a[1]; b.x += (a[1] - b.x) * 0.4; b.hp = a[2]; b.max = a[3]; b.ph = a[4]; b.arm = a[5]; b.bare = a[6]; b.tele = a[7]; if (a[8]) b.act = 0.2; if (a[9] && b.hopT <= 0) b.hopT = 0.6; if (a[10]) b.hit = 0.08; b.fl = a[11] && { st: a[11][0], t: a[11][1] }; b.cur = a[12]; b.fin = a[14]; const s = a[13]; if (!s) b.sp = null; else if (!b.sp || b.sp.k !== s.k) b.sp = { ...s }; else Object.assign(b.sp, s, { t: Math.abs(b.sp.t - s.t) > 0.3 ? s.t : b.sp.t, jab: b.sp.jab });
-}
-
-// ---------- Doodle Rush ----------
-const COST = { sketch: 1, crab: 1, plane: 1.5, clip: 2.5, bomb: 2, horn: 2.5, shield: 4 };
-export function startRush() { G.rush = { wave: 0, score: 0, wait: 2.5, q: [], best: 0 }; }
-export function hostRush(dt) {
-  const r = G.rush; if (r.wait > 0) {
-    r.wait -= dt; if (r.wait > 0) return; r.wave++; ev('banner', 'WAVE ' + r.wave); sfx('tele');
-    let m = 3 + r.wave * 1.7 * (2 - DIFF[G.diff].rate); const pool = ['sketch', 'crab']; if (r.wave > 1) pool.push('plane'); if (r.wave > 2) pool.push('clip'); if (r.wave > 3) pool.push('bomb'); if (r.wave > 4) pool.push('horn'); if (r.wave > 5) pool.push('shield');
-    r.q = []; while (m > 0.9) { const k = pool[Math.floor(Math.random() * pool.length)]; if (COST[k] > m + 0.5) continue; m -= COST[k]; r.q.push(k); } r.t = 0; return;
-  }
-  r.t -= dt; if (r.q.length && r.t <= 0 && G.foes.length < Math.min(13, 6 + r.wave * 0.5)) { r.t = 0.5; spawnFoe(r.q.pop(), rand(-11, 11), 0, rand(-12, 6), { x0: -13, x1: 13, z0: -13.5, z1: 8.5 }, 'r'); }
-  if (!r.q.length && !G.foes.length) { r.wait = 2.6; r.score += 25 * r.wave; sfx('solve'); ev('banner', 'WAVE CLEARED! +' + 25 * r.wave); for (const p of G.p) if (p.down) ev('rev', p.id, 2, 0); else if (r.wave % 2 === 0) ev('heal', p.id, Math.min(DIFF[G.diff].hp, p.hp + 1)); }
 }

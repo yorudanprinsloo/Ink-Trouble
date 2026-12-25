@@ -4,6 +4,7 @@ import { G, NETX, VIEW, clamp, lerp, hyp, groundAt, HITS, NIB } from './core.js'
 import { Hero, FoeView, BossView, big } from './models.js';
 import { LevelView, PAL, deco, slab, badge, sprite } from './world.js';
 import { RunView } from './runview.js';
+import { FlyView } from './flyview.js';
 import { BUL2, WHOLE, POSE, CupView } from './world2.js';
 import { BOSSES, BZ } from './boss.js';
 import { bossOn, lookAt, roadX, worldAt } from './run.js';
@@ -11,7 +12,7 @@ import { LOCAL } from './game.js';
 import { SFX, MUS } from './audio.js';
 
 export const V = { ren: null, scene: null, cam: null, shake: 0, q: 0, ms: 16, look: 0, pops: [] };
-let cups = null, grab = [], sky, sea, sun, hemi, heroes, lv, rv, bv, foes = new Map(), buls = new Map(), epoch = -1, focus = new THREE.Vector3(), cpos = new THREE.Vector3(0, 8, 12), snap = true, blob = [], ret, tagS, marks, parts, shotsI, padM = [], pudM = [], flood, menuG, tags = [], T = 0;
+let fv, cups = null, grab = [], sky, sea, sun, hemi, heroes, lv, rv, bv, foes = new Map(), buls = new Map(), epoch = -1, focus = new THREE.Vector3(), cpos = new THREE.Vector3(0, 8, 12), snap = true, blob = [], ret, tagS, marks, parts, shotsI, padM = [], pudM = [], flood, menuG, tags = [], T = 0;
 const obj = () => new THREE.Object3D(), D = new THREE.Object3D(), col = new THREE.Color();
 export function initView(cv) {
   const r = V.ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping;
@@ -48,10 +49,11 @@ function buildMenu() { // the title scene: our two heroes on a desk with Blotto 
 }
 // k: how far to go towards that world's colours (1: all the way, now)
 function theme(w, k = 1) { const p = PAL[w], u = sky.material.uniforms, to = (c, h) => c.lerp(col.set(h), k), n = (a, b) => a + (b - a) * k; to(V.scene.fog.color, p.fog); to(U.fogC.value, p.fog); to(u.a.value, p.a); to(u.b.value, p.b); to(u.c.value, p.c); u.st.value = p.stars ? 1 : 0; to(hemi.color, p.hemi); to(hemi.groundColor, p.grd); hemi.intensity = n(hemi.intensity, p.hi); to(sun.color, p.sun); sun.intensity = n(sun.intensity, p.si); to(sea.material.uniforms.a.value, p.sea); U.bw.value = n(U.bw.value, w === 5 ? 1 : 0); V.world = w; }
-function clearStage() { if (lv) V.scene.remove(lv.o); if (rv) V.scene.remove(rv.o); if (bv) V.scene.remove(bv.o); [lv, rv].forEach(q => q && q.o.traverse(m => { if (m.geometry && m.material !== undefined && m.isMesh && !m.isSprite) { if (m.material.map) m.material.map.dispose(); } })); lv = rv = bv = cups = null; for (const f of foes.values()) V.scene.remove(f.o); foes.clear(); for (const b of buls.values()) V.scene.remove(b); buls.clear(); }
+function clearStage() { if (fv) V.scene.remove(fv.o); fv = null; if (lv) V.scene.remove(lv.o); if (rv) V.scene.remove(rv.o); if (bv) V.scene.remove(bv.o); [lv, rv].forEach(q => q && q.o.traverse(m => { if (m.geometry && m.material !== undefined && m.isMesh && !m.isSprite) { if (m.material.map) m.material.map.dispose(); } })); lv = rv = bv = cups = null; for (const f of foes.values()) V.scene.remove(f.o); foes.clear(); for (const b of buls.values()) V.scene.remove(b); buls.clear(); }
 function build() {
   clearStage(); epoch = G.epoch; snap = true; if (!G.kind) { theme(0); V.mw = 0; return; } theme(G.world);
-  if (G.kind === 'run') { rv = new RunView(G.run); V.scene.add(rv.o); bv = new BossView(G.world, BOSSES[G.world]); V.scene.add(bv.o); } else { lv = new LevelView(G.L); V.scene.add(lv.o); if (G.boss) { bv = new BossView(G.boss.i, BOSSES[G.boss.i]); bv.o.position.z = BZ; V.scene.add(bv.o); if (G.boss.i === 4) { cups = new CupView(); lv.o.add(cups.o); } } }
+  if (G.kind === 'fly') { fv = new FlyView(G.fly); V.scene.add(fv.o); bv = new BossView(4, BOSSES[4]); bv.o.visible = false; V.scene.add(bv.o); }
+  else if (G.kind === 'run') { rv = new RunView(G.run); V.scene.add(rv.o); bv = new BossView(G.world, BOSSES[G.world]); V.scene.add(bv.o); } else { lv = new LevelView(G.L); V.scene.add(lv.o); if (G.boss) { bv = new BossView(G.boss.i, BOSSES[G.boss.i]); bv.o.position.z = BZ; V.scene.add(bv.o); if (G.boss.i === 4) { cups = new CupView(); lv.o.add(cups.o); } } }
 }
 const BG = {};
 function bulMesh(b) {
@@ -65,12 +67,12 @@ function bulMesh(b) {
 const mine = () => NETX.role === 'local' ? LOCAL.active : NETX.me;
 export function draw(dt, ms, ui) {
   if (innerWidth !== V.w || innerHeight !== V.h) resize(); // Safari's bars come and go without always saying so
-  T += dt; U.time.value = T; quality(ms); if (epoch !== G.epoch || (!G.kind) !== (!lv && !rv)) { if (G.kind || lv || rv || epoch === -1) build(); epoch = G.epoch; }
+  T += dt; U.time.value = T; quality(ms); if (epoch !== G.epoch || (!G.kind) !== (!lv && !rv && !fv)) { if (G.kind || lv || rv || fv || epoch === -1) build(); epoch = G.epoch; }
   const menu = !G.kind; menuG.visible = menu; if (!rv) grab.forEach(m => { m.visible = false; }); const st = G.st; U.bend.value.set(0, 0); V.look = 0; flood.visible = false; sea.material.uniforms.off.value.set(0, 0);
   const me = G.p[mine()], ot = G.p[1 - mine()]; for (const r of ret) r.visible = false;
-  if (menu) { menuScene(dt); }
+  if (menu) { menuScene(dt); } else if (fv) flyScene(dt, me, st);
   else {
-    const run = !!rv; G.p.forEach((p, i) => { const h = heroes[i], near = run && Math.abs(G.p[0].x - G.p[1].x) < 1 ? (i ? 0.48 : -0.48) : 0; p.sx = (p.sx || 0) + (near - (p.sx || 0)) * Math.min(1, dt * 9); h.o.scale.setScalar(1); h.o.position.set(p.x + (run ? p.sx : 0), p.y, run ? 0 : p.z); if (run && st !== 'play') { p.anim += dt; } const q = st === 'win' ? Object.assign({}, p, { emoT: 1, onG: p.onG }) : p; h.update(q, dt, { run: run && (st === 'play' || st === 'intro'), solid: st === 'win' }); if (run && V.lk > 0.5) h.o.rotation.y = 0; 
+    const run = !!rv; heroes.forEach(h => { h.o.rotation.x = h.o.rotation.z = 0; }); G.p.forEach((p, i) => { const h = heroes[i], near = run && Math.abs(G.p[0].x - G.p[1].x) < 1 ? (i ? 0.48 : -0.48) : 0; p.sx = (p.sx || 0) + (near - (p.sx || 0)) * Math.min(1, dt * 9); h.o.scale.setScalar(1); h.o.position.set(p.x + (run ? p.sx : 0), p.y, run ? 0 : p.z); if (run && st !== 'play') { p.anim += dt; } const q = st === 'win' ? Object.assign({}, p, { emoT: 1, onG: p.onG }) : p; h.update(q, dt, { run: run && (st === 'play' || st === 'intro'), solid: st === 'win' }); if (run && V.lk > 0.5) h.o.rotation.y = 0; 
       const gy = run ? 0 : groundAt(p.x, p.y + 0.3, p.z), b = blob[i]; b.visible = gy > -50 && !p.down; b.position.set(p.x, gy + 0.03, run ? 0 : p.z); b.scale.setScalar(clamp(0.52 - (p.y - gy) * 0.05, 0.25, 0.52)); const s = tags[i]; s.visible = !run && st === 'play' && (i !== mine() || G.time < 7); s.position.set(p.x, p.y + 2.6 + (p.down ? 0.5 : 0), p.z); });
     if (lv) level(dt, me); if (rv) runScene(dt, me, st); if (bv && G.boss) { const b = G.boss; if (NETX.role === 'client' && b.nx !== undefined) b.x += (b.nx - b.x) * Math.min(1, dt * 6); bv.update(b, dt, T, me.x, { flash: flashMat }); bv.o.visible = !(b.sp && b.sp.k === 'cups'); if (cups) cups.update(b, dt, T); }
     entities(dt); if (!run) camera(dt, me, ot, st);
@@ -110,6 +112,15 @@ function runScene(dt, me, st) {
   bv.update({ x: front ? Math.sin(T * 1.3) * 2.2 : 0, y: Math.abs(Math.sin(T * 7)) * 0.7 + V.bj * 3, arm: [0, 0, 0, 0], ph: 1, act: T % 1.4 < 0.4 ? 1 : 0, hit: front && V.rh > 0 ? 1 : 0, bare: 1, tele: 0, hopT: 0 }, dt, T, me.x, { flash: flashMat }); V.rh = Math.max(0, (V.rh || 0) - dt);
   if (!V.rs || !V.rs.length) shotsI.flat().forEach(m => { m.visible = false; });
   if (V.rs) for (let i = V.rs.length - 1; i >= 0; i--) { const s = V.rs[i]; s.t += dt * 3; const m = shotsI[s.id][i % 14]; if (m) { m.visible = true; m.position.set(lerp(s.x, B.position.x, s.t), lerp(s.y, 2.6, s.t) + Math.sin(s.t * 3.1) * 1.5, lerp(0, V.bz, s.t)); } if (s.t >= 1) { if (m) m.visible = false; V.rs.splice(i, 1); V.rh = 0.08; VIEW.fx(s.id ? 'crumb' : 'ink1', B.position.x, 2.6, V.bz + 2); } }
+}
+function flyScene(dt, me, st) {
+  const F = G.fly, b = F.boss, win = st === 'win'; U.bend.value.set(0, 0.0007); if (st !== 'play') { F.d += dt * 12; G.p.forEach((p, i) => { p.anim += dt; p.x = p.rx; p.y = p.ry; p.fvx = (p.fvx || 0) * 0.95; if (win) p.dashT = (T * 0.8 + i * 0.5) % 1.4 < 0.5 ? 0.5 - (T * 0.8 + i * 0.5) % 1.4 : 0; }); }
+  fv.update(T, dt); sea.position.set(0, -13, 0); sea.material.uniforms.off.value.set(0, -F.d); focus.set(0, 4, -5);
+  G.p.forEach((p, i) => { const h = heroes[i], pl = fv.planes[i]; h.update({ anim: p.anim, vx: 0, vz: 0, vy: 0, onG: true, face: Math.PI, emoT: win ? 1 : p.emoT, shootT: 0, inv: p.inv, dashT: 0, held: 0, hold: !win && p.emoT <= 0, id: i }, dt, { solid: 1 }); h.o.visible = pl.visible; h.o.rotation.order = 'YXZ'; h.o.scale.setScalar(0.8); h.o.rotation.set(pl.rotation.x, Math.PI + pl.rotation.y, -pl.rotation.z); _p.set(0, -0.2, 0.1).applyEuler(pl.rotation); h.o.position.copy(pl.position).add(_p); blob[i].visible = false; const s = tags[i]; s.visible = st === 'play' && F.t < 7; s.position.set(p.x, p.y + 2.6, 0); });
+  if (b) { bv.o.visible = true; fv.jack(bv, b, T, dt); bv.update({ x: bv.o.position.x, y: 0, arm: [0, 0, 0, 0], ph: b.last ? 2 : 1, act: T % 1.6 < 0.4 ? 1 : 0, hit: b.hit > 0 || b.out ? 1 : 0, bare: 1, tele: 0, hopT: 0 }, dt, T, me.x, { flash: flashMat, hang: 1 }); const [x, y, z] = [bv.o.position.x, bv.o.position.y, bv.o.position.z]; bv.o.position.set(x, y, z); fv.jack(bv, b, T, 0); } else { bv.o.visible = false; fv.noJack(); }
+  shotsI.forEach((l, i) => { const a = F.shots.filter(s => s.id === i); l.forEach((m, j) => { const s = a[j]; m.visible = !!s; if (s) { m.position.set(lerp(s.x0, s.x1, s.t), lerp(s.y0, s.y1, s.t), lerp(-2, s.z1, s.t)); m.rotation.set(i ? T * 14 : 0, 0, 0); } }); });
+  const k = snap ? 1 : 1 - Math.exp(-dt * 5); snap = false; cpos.x += (me.x * 0.62 - cpos.x) * k; cpos.y += (me.y * 0.6 - cpos.y) * k; let y = cpos.y + 4.7, z = 10.2; const e = st === 'intro' ? clamp(1 - G.stT / 2.3, 0, 1) : 0, a = e * e * (3 - 2 * e) * 2.7 + (win ? 2.7 + Math.sin(T * 0.4) * 0.3 : 0);
+  V.cam.position.set(cpos.x + Math.sin(a) * z, y - a * 0.6, Math.cos(a) * z); V.cam.lookAt(cpos.x * 0.9 + (win ? 1.4 : 0), cpos.y + (win ? 1 : 1.75), a > 0.1 ? 0 : -9);
 }
 function entities(dt) {
   const s = V.scene, keep = new Set(); for (const f of G.foes) { let v = foes.get(f.id); if (!v) { v = new FoeView(f.k); foes.set(f.id, v); s.add(v.o); } if (f.y0 === undefined) f.y0 = f.y; v.update(f, dt, T); keep.add(f.id); } for (const [id, v] of foes) if (!keep.has(id)) { s.remove(v.o); foes.delete(id); }

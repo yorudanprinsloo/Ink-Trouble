@@ -1,13 +1,13 @@
 // Enemy bullets. The host announces each one once, then both phones move it by the same
 // formula, and each phone checks hits only for its own player.
-import { G, H, R, HITS, VIEW, ev, req, hyp, clamp, hurtMe, SMUDGE } from './core.js';
+import { G, H, R, HITS, VIEW, ev, req, hyp, clamp, hurtMe, gainSup, SMUDGE } from './core.js';
 const r2 = v => Math.round(v * 100) / 100;
 export function shoot(b) { b.id = G.nid++; for (const k in b) if (typeof b[k] === 'number') b[k] = r2(b[k]); ev('bul', b); }
 // Throw something high that lands at a marked spot after T seconds.
 export function lobAt(x, y, z, tx, ty, tz, T, o) { shoot({ lob: 1, x, y, z, tx, ty, tz, T, life: T, ...o }); }
 H.bul = b => { const q = { ...b, t: 0, sx: b.x, sy: b.y, sz: b.z }; G.bul.push(q); };
 H.gone = (id, who) => { const i = G.bul.findIndex(b => b.id === id); if (i >= 0) { const b = G.bul[i]; VIEW.fx('rub', b.x, b.y, b.z); VIEW.sfx('erase'); G.bul.splice(i, 1); } };
-R.kb = (who, id) => { if (G.bul.some(b => b.id === id)) { G.sup = Math.min(100, G.sup + 2.5); ev('gone', id, who); } };
+R.kb = (who, id) => { if (G.bul.some(b => b.id === id)) { gainSup(2.5); ev('gone', id, who); } };
 H.pud = (x, y, z) => { G.puds.push({ x, y, z, t: 0 }); VIEW.fx('splash', x, y, z); };
 R.wipe = (who, x, z) => ev('wiped', x, z);
 H.wiped = (x, z) => { const i = G.puds.findIndex(u => hyp(u.x - x, u.z - z) < 0.3); if (i >= 0) { G.puds.splice(i, 1); VIEW.fx('rub', x, 0.3, z); } };

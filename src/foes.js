@@ -1,5 +1,5 @@
 // Doodle enemies. The host thinks for them; each phone checks if they touch its own player.
-import { G, H, R, HITS, VIEW, ev, req, ctl, clamp, approach, hyp, hurtMe, sfx, fx, pop, NIB, SMUDGE, DIFF } from './core.js';
+import { G, H, R, HITS, VIEW, ev, req, ctl, clamp, approach, hyp, hurtMe, gainSup, perk, sfx, fx, pop, NIB, SMUDGE, DIFF } from './core.js';
 import { shoot, lobAt } from './bullets.js';
 
 // who: which friend can hurt it (-1 both). Shield doodles need Smudge first, then Nib.
@@ -89,7 +89,7 @@ R.df = (who, id, n, stomp) => {
   if (f.hp <= 0) {
     if (f.k === 'twin') { const m = find(f.mate); if (m && m.st !== 'pop') { f.st = 'pop'; f.t = 0; sfx('poof'); pop((f.v ? 'NIB' : 'SMUDGE') + ', QUICK!', f.x, f.y + 2.4, f.z, 'gold'); return; } if (m) { G.foes.splice(G.foes.indexOf(m), 1); fx('star', m.x, m.y + 0.7, m.z); G.kills = (G.kills || 0) + 1; } }
     G.kills = (G.kills || 0) + 1; onKill.fn(f, who);
-    G.foes.splice(G.foes.indexOf(f), 1); fx(who ? 'rub' : 'splat', f.x, f.y + 0.7, f.z); sfx('poof'); G.sup = Math.min(100, G.sup + d.pts * 0.35); if (G.rush) G.rush.score += d.pts * (1 + Math.floor(G.rush.wave / 3));
+    G.foes.splice(G.foes.indexOf(f), 1); fx(who ? 'rub' : 'splat', f.x, f.y + 0.7, f.z); sfx('poof'); gainSup(d.pts * 0.35); if (G.rush) G.rush.score += d.pts * (1 + Math.floor(G.rush.wave / 3)) * (1 + perk(who, 'lucky'));
     if (f.grab >= 0) ev('free', f.grab, who);
     if (f.k === 'bomb' && G.puds.length < 6) ev('pud', f.x, f.y0, f.z);
   }

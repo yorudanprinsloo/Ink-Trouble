@@ -25,6 +25,8 @@ export const G = {
 // Perks are small rule changes: from the charms each friend wears, and the cards picked in
 // Doodle Rush. mut holds the twists of a challenge, such as low gravity.
 export const perk = (i, k) => G.perk[i][k] || 0;
+// Filling the SUPER button. Whoever has the charm for it helps the most.
+export const gainSup = n => { G.sup = Math.min(100, G.sup + n * (1 + 0.35 * Math.max(perk(0, 'super'), perk(1, 'super')))); };
 export const maxHp = i => G.mut.glass ? 1 : DIFF[G.diff].hp + perk(i, 'heart');
 // role: 'local' (solo, the computer plays your partner), 'host' or 'client'.
 export const NETX = { role: 'local', me: 0, out: [], sendReq: () => { } };
@@ -79,7 +81,7 @@ function pushOut(p, s) {
 
 // ---------- One player's movement. Runs on the phone that owns the player. ----------
 export function movePlayer(p, inp, dt) {
-  p.anim += dt; p.shootT = Math.max(0, p.shootT - dt); p.inv = Math.max(0, p.inv - dt); p.cd = Math.max(0, p.cd - dt); p.emoT = Math.max(0, p.emoT - dt);
+  p.anim += dt; p.shootT = Math.max(0, p.shootT - dt); p.inv = Math.max(0, p.inv - dt); p.cd = Math.max(0, p.cd - dt); p.emoT = Math.max(0, p.emoT - dt); p.stun = Math.max(0, (p.stun || 0) - dt);
   let mx = inp.x || 0, mz = inp.z || 0; const m = hyp(mx, mz); if (m > 1) { mx /= m; mz /= m; }
   const L = G.L;
   if (p.down) {
@@ -97,7 +99,7 @@ export function movePlayer(p, inp, dt) {
   }
   if (p.onG && g && g.on && g.t === 'belt') p.z -= g.bv * dt;
   if (p.dashT > 0) { p.dashT -= dt; p.vx = Math.sin(p.face) * 19; p.vz = Math.cos(p.face) * 19; p.vy = 0; if (p.dashT <= 0) { p.vx *= 0.35; p.vz *= 0.35; } }
-  else if (!p.fly) {
+  else if (!p.fly && !(p.stun > 0)) {
     const sp = SPD * (1 + 0.08 * perk(p.id, 'swift')) * (p.boost || 1), ac = (p.onG ? 70 : 38) * dt, tx = mx * sp, tz = mz * sp, dx = tx - p.vx, dz = tz - p.vz, d = hyp(dx, dz);
     if (d <= ac) { p.vx = tx; p.vz = tz; } else { p.vx += dx / d * ac; p.vz += dz / d * ac; }
     if (m > 0.15) { let a = Math.atan2(mx, mz) - p.face; a = Math.atan2(Math.sin(a), Math.cos(a)); p.face += a * Math.min(1, dt * 16); }
@@ -130,7 +132,7 @@ export function movePlayer(p, inp, dt) {
   if (p.y < L.floorY(p.z) - 9) { VIEW.fx('splash', p.x, L.floorY(p.z) - 8, p.z); VIEW.sfx('splat'); if (L.onFall) { L.onFall(p); return; } req(p.id, 'fell'); if (L.holes) req(p.id, 'hurt'); L.respawn(p); }
 }
 // Party games swap in their own version of the special button.
-export const SKILL = { party: null };
+export const SKILL = { party: null, hurt() { } };
 function useSkill(p) {
   if (G.party && SKILL.party) { SKILL.party(p); return; }
   if (p.id === NIB) { // a quick ink puddle in the air: stand on it, both of you
@@ -139,7 +141,7 @@ function useSkill(p) {
     const big = perk(p.id, 'reach') ? 1 : 0, pad = { id: nid(), cx: p.x + Math.sin(p.face) * f, cz: p.z + Math.cos(p.face) * f, top: y, big };
     if (!up) p.vy = Math.max(p.vy, 0);
     addPad(pad); req(p.id, 'pad', pad.id, r2(pad.cx), r2(pad.cz), r2(y), big); VIEW.sfx('ledge');
-  } else { p.dashT = perk(p.id, 'reach') ? 0.27 : 0.2; p.cd = 0.9; p.inv = Math.max(p.inv, p.dashT + 0.04); VIEW.sfx('dash'); }
+  } else { p.dashT = perk(p.id, 'reach') ? 0.27 : 0.2; p.cd = 0.9; p.inv = Math.max(p.inv, p.dashT + 0.04); VIEW.sfx('dash'); if (perk(p.id, 'burst')) req(p.id, 'dashd', r2(p.x), r2(p.z)); }
 }
 function addPad(q) { if (G.pads.some(o => o.id === q.id)) return; const w = q.big ? 1.65 : 1.15; G.pads.push(Object.assign({ hw: w, hd: w, cyl: true, bot: q.top - 0.3, on: true, t: 0, life: q.big ? 7 : 4 }, q)); VIEW.fx('ink', q.cx, q.top, q.cz); }
 export const onPad = { fn() { } }; // the host hears about every new puddle (one card makes them burst)
@@ -154,7 +156,7 @@ export function hurtMe(p, kx, kz) { // called on the phone that owns the player
 }
 export const onHurt = { fn() { } }; // the host hears about every hit (the prickly card answers back)
 R.hurt = who => {
-  const p = G.p[who]; if (p.down || G.st !== 'play') return; G.hits[who]++;
+  const p = G.p[who]; if (p.down || G.st !== 'play') return; if (G.party) { SKILL.hurt(who); return; } G.hits[who]++;
   ev('ouch', who, p.hp - 1); onHurt.fn(who);
 };
 H.ouch = (who, hp) => {

@@ -5,6 +5,7 @@ import { hostFoes, foeTouch, foeTarget, clientFoes, snapFoes, applyFoes } from '
 import { stepBul, bulTouch, bulTarget } from './bullets.js';
 import { startBoss, hostBoss, cosBoss, bossTarget, floodTouch, snapBoss, applyBoss, startRush, hostRush, BOSSES, BZ } from './boss.js';
 import { loadRun, stepRun, snapRun, applyRun, bossOn, LW } from './run.js';
+import { loadFly, stepFly, packFly, snapFly, applyFly, saveFly, resumeFly } from './fly.js';
 import { STAGES, STORY } from './story.js';
 
 export { LOCAL };
@@ -24,16 +25,16 @@ H.line = n => { G.story.line = n; onState.fn('line'); };
 H.stage = o => {
   G.last = ['stage', { ...o }]; G.snapT = -1; // G.last is what a partner who rejoins gets sent
   G.mode = o.mode; G.stage = o.i; G.kind = o.kind; G.seed = o.seed; G.diff = o.diff; G.world = o.w; G.epoch = Math.max(G.epoch + 1, o.ep); G.hostEpoch = o.ep; G.paused = false;
-  G.boss = G.run = G.rush = null; G.foes = []; G.bul = []; G.puds = []; G.shots = []; G.pads = []; G.sup = G.mode === 'bossrush' && o.i !== 2 ? G.sup : 0; G.supP = [-9, -9]; G.falls = [0, 0]; G.hits = [0, 0]; G.stageT = 0; G.stars = 0; G.time = 0; G.banner = null; G.story = null; G.ready = [false, false];
+  G.boss = G.run = G.rush = G.fly = null; G.foes = []; G.bul = []; G.puds = []; G.shots = []; G.pads = []; G.sup = G.mode === 'bossrush' && o.i !== 2 ? G.sup : 0; G.supP = [-9, -9]; G.falls = [0, 0]; G.hits = [0, 0]; G.stageT = 0; G.stars = 0; G.time = 0; G.banner = null; G.story = null; G.ready = [false, false];
   resetPlayers();
-  if (o.kind === 'adv') loadAdv(o.w, o.seed); else if (o.kind === 'run') loadRun(o.w); else { loadArena(o.w, o.kind === 'boss', o.seed); if (o.kind === 'boss') startBoss(o.w); else startRush(); }
+  if (o.kind === 'adv') loadAdv(o.w, o.seed); else if (o.kind === 'run') loadRun(o.w); else if (o.kind === 'fly') loadFly(); else { loadArena(o.w, o.kind === 'boss', o.seed); if (o.kind === 'boss') startBoss(o.w); else startRush(); }
   setSt('intro');
 };
 H.clear = () => { if (G.st !== 'play' && G.st !== 'ko') return; addTotals(); setSt('win'); VIEW.sfx('fanfare'); };
 H.lose = () => { if (G.st !== 'play') return; setSt('lose'); VIEW.sfx('lose'); };
 H.go = () => setSt('play');
 H.finish = () => setSt('end');
-H.menu = () => { G.kind = ''; G.L = null; G.run = null; G.boss = null; G.rush = null; setSt('lobby'); };
+H.menu = () => { G.kind = ''; G.L = null; G.run = G.fly = null; G.boss = null; G.rush = null; setSt('lobby'); };
 H.pause = v => { G.paused = !!v; onState.fn('pause'); };
 R.pause = (who, v) => ev('pause', v);
 R.quit = () => ev('menu');
@@ -74,7 +75,7 @@ export function tick(dt, inputs) {
   const play = G.st === 'play', host = isHost();
   if (G.st === 'intro' && host && G.stT > 2.6) ev('go');
   if (play) G.stageT += dt;
-  if (G.kind === 'run') { if (play) stepRun(dt, inputs); return; }
+  if (G.kind === 'run') { if (play) stepRun(dt, inputs); return; } if (G.kind === 'fly') { if (play) stepFly(dt, inputs); return; }
   if (!G.L) return;
   stepEls(dt);
   for (const p of G.p) {
@@ -103,19 +104,19 @@ const play1 = () => G.st === 'play';
 // ---------- What travels between phones ----------
 const q2 = v => Math.round(v * 100) / 100;
 export function packMe() {
-  const p = G.p[NETX.me]; if (G.kind === 'run') return ['r', q2(p.rx), q2(p.ry), p.shootT > 0 ? 1 : 0];
+  const p = G.p[NETX.me]; if (G.kind === 'run') return ['r', q2(p.rx), q2(p.ry), p.shootT > 0 ? 1 : 0]; if (G.kind === 'fly') return packFly(p);
   const g = G.L && p.onG && p.gid >= 0 && G.L.el[p.gid].mv ? G.L.el[p.gid] : null; let ts = 0; if (p.aim && p.shootT > 0) { const a = HITS[p.aim.k].pos(p.aim); if (a) ts = a.map(q2); }
   return ['w', q2(p.x - (g ? g.cx : 0)), q2(p.y - (g ? g.top : 0)), q2(p.z - (g ? g.cz : 0)), g ? p.gid : -1, q2(p.vx), q2(p.vz), q2(p.face), p.onG ? 1 : 0, q2(Math.max(0, p.dashT)), ts, p.held > 0 ? 1 : 0, G.epoch];
 }
 export function unpackThem(a) {
   const p = G.p[1 - NETX.me]; if (!a) return;
-  if (a[0] === 'r') { if (G.kind !== 'run') return; p.tx = a[1]; p.ty = a[2]; if (a[3]) p.shootT = 0.2; return; }
-  if (G.kind === 'run' || !G.L) return;
+  if (a[0] === 'r' || a[0] === 'f') { if (G.kind !== (a[0] === 'r' ? 'run' : 'fly')) return; p.tx = a[1]; p.ty = a[2]; if (a[3]) p.shootT = 0.2; return; }
+  if (G.kind === 'run' || G.kind === 'fly' || !G.L) return;
   [, p.tx, p.ty, p.tz, p.tg, p.vx, p.vz, p.tf] = a; p.onG = !!a[8]; if (a[9] > 0) p.dashT = Math.max(p.dashT, a[9]); p.ts = a[10] || null; p.held = a[11] ? 1 : 0;
 }
 export function snap() {
   const o = { e: G.epoch, t: q2(G.time), s: G.st, me: packMe(), pl: G.p.map(p => [p.hp, p.down ? 1 : 0]), su: q2(G.sup), sp: G.supP.map(q2), st: [G.stars, G.falls, G.hits, q2(G.stageT)], pa: G.paused ? 1 : 0 };
-  if (G.kind === 'run') o.r = snapRun(); else if (G.L) { o.a = snapAdv(); o.f = snapFoes(); if (G.boss) o.b = snapBoss(); if (G.rush) o.q = [G.rush.wave, G.rush.score]; }
+  if (G.kind === 'run') o.r = snapRun(); else if (G.kind === 'fly') o.y = snapFly(); else if (G.L) { o.a = snapAdv(); o.f = snapFoes(); if (G.boss) o.b = snapBoss(); if (G.rush) o.q = [G.rush.wave, G.rush.score]; }
   return o;
 }
 export function applySnap(o) {
@@ -124,7 +125,7 @@ export function applySnap(o) {
   const off = o.t + 0.04 - G.time; if (Math.abs(off) > 0.6) { G.time = o.t; G.toff = 0; } else G.toff = off;
   unpackThem(o.me); o.pl.forEach((a, i) => { const p = G.p[i], d = !!a[1]; p.hp = a[0]; if (p.down !== d) { p.down = d; p.downT = 0; if (d) p.held = 0; } });
   G.sup = o.su; G.supP = o.sp; [G.stars, G.falls, G.hits, G.stageT] = o.st;
-  if (o.r) applyRun(o.r); if (o.a && G.L) applyAdv(o.a); if (o.f && G.L) applyFoes(o.f); if (o.b) applyBoss(o.b); if (o.q && G.rush) { G.rush.wave = o.q[0]; G.rush.score = o.q[1]; }
+  if (o.r) applyRun(o.r); if (o.y) applyFly(o.y); if (o.a && G.L) applyAdv(o.a); if (o.f && G.L) applyFoes(o.f); if (o.b) applyBoss(o.b); if (o.q && G.rush) { G.rush.wave = o.q[0]; G.rush.score = o.q[1]; }
 }
 
 // A phone that dropped out and came back picks up right where the pair left off.
@@ -132,11 +133,13 @@ export function resumeInfo(who) {
   const p = G.p[who], o = { s: G.st, t: G.time, line: G.story ? G.story.line : 0, w: who, p: [p.x, p.y, p.z, p.cp], wh: G.rush ? 1 : 0 };
   if (G.L) { o.el = G.L.el.filter(e => e.t === 'draw' && e.on || e.t === 'wall' && !e.on).map(e => [e.i, e.rem]); o.mv = G.L.el.filter(e => e.t === 'mov').map(e => [e.i, e.v]); o.ky = G.L.el.filter(e => e.t === 'keys').map(e => [e.i, e.prog]); o.star = Object.keys(G.starGot).map(Number); }
   if (G.run) o.run = [G.run.d, G.run.lives, G.run.ob.filter(q => q.done).map(q => q.i), G.run.bosses.map(b => b.st)];
+  if (G.fly) o.fly = saveFly();
   return o;
 }
 H.resume = o => {
   G.time = o.t; const p = G.p[o.w];
   if (G.L) { o.el.forEach(([i, r]) => { const e = G.L.el[i]; e.rem = r; e.on = e.t === 'draw'; }); o.mv.forEach(([i, v]) => { G.L.el[i].v = v; }); o.ky.forEach(([i, v]) => { G.L.el[i].prog = v; }); o.star.forEach(i => H.gstar(i)); p.cp = 0; G.L.cps.forEach((c, i) => { if (-o.p[2] >= c.d - 1 && o.p[1] > c.top - 0.6) p.cp = i; }); if (o.s === 'play') G.L.respawn(p); }
   if (o.run) { const r = G.run; r.d = o.run[0]; r.lives = o.run[1]; o.run[2].forEach(i => { r.ob[i].done = 1; r.ob[i].pk = 1; }); r.ob.forEach(q => { if (q.z < r.d) q.got = { 0: 1, 1: 1 }; }); r.bosses.forEach((b, i) => { b.st = o.run[3][i]; }); p.inv = 2; }
+  if (o.fly) resumeFly(o.fly);
   if (G.st === 'story') { if (o.line) H.line(o.line); } else if (G.st !== o.s) setSt(o.s); H.banner('BACK TOGETHER!');
 };

@@ -33,7 +33,7 @@ const OB = {
 };
 for (const n of [-1, 0, 1]) for (const s of [-1, 0, 1]) if (n !== s) OB['doors' + n + s] = k => { arch(k, n * LW, C.gold, 0xffe28a, 0); arch(k, s * LW, C.pink, 0xf9c3cd, 1); const m = 0 - n - s; k.add(g.box(2, 3.1, 0.5, 0.1), C.navy2, m * LW, 1.55, 0); for (const q of [-1, 1]) k.add(g.box(2.3, 0.3, 0.6, 0.06), C.cream, m * LW, 1.6, 0.02, { rz: q * 0.95, noline: 1 }); };
 const SC = {}; // four stretches of scenery for each world, used again and again
-function scenery(w, v) {
+export function scenery(w, v) {
   if (SC[w + '' + v]) return SC[w + '' + v]; LITE.on = true; const k = new Kit(), r = rng(w * 31 + v * 7 + 31);
   for (let z = 4; z < LEN; z += 13) for (const s of [-1, 1]) { const x = s * (13 + r() * 8), d = SIDES[w][Math.floor(r() * 5)], q = { lamp: 1.3, mug: 1.4, rocket: 1.7, cake: 1.5, teapot: 1.7, block: 1.5 }[d] || 2; if (d === 'cog') deco(k, d, x * 1.2, 3 + r() * 5, -z, 3.4, -s * 0.8); else { const h = r() * 2.5 - 1.5; slab(k, BASE[w], x, h, -z, 6.5, 6, 6, z, Math.floor(r() * 4)); deco(k, d, x, h, -z, q, -s * 0.6, Math.floor(r() * 3)); } }
   LITE.on = false; return SC[w + '' + v] = k.geo();

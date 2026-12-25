@@ -6,6 +6,7 @@ import { G, NETX, VIEW, req, clamp, hyp, groundAt, NIB, SMUDGE } from './core.js
 import { keyX, toyX, dotAt } from './levels.js';
 import { bossOn, LW } from './run.js';
 import { BK } from './bullets.js';
+import { botFly } from './fly.js';
 import { CUPX, SPOTZ } from './boss2.js';
 
 const MEM = [{ id: -1, ep: -1 }, { id: -1, ep: -1 }]; let M = MEM[0]; // what each computer player remembers between steps
@@ -14,7 +15,7 @@ function reset(p) { Object.assign(M, { id: p.id, ep: G.epoch, t: 0, x: 0, z: 0, 
 export function bot(p, dt) {
   M = MEM[p.id]; const q = G.p[1 - p.id]; if (G.st !== 'play') return { x: 0, z: 0, j: true };
   if (M.id !== p.id || M.ep !== G.epoch) reset(p);
-  if (G.kind === 'run') return botRun(p, dt);
+  if (G.kind === 'run') return botRun(p, dt); if (G.kind === 'fly') return botFly(p, dt);
   if (G.kind === 'adv') return botAdv(p, q, dt);
   return botFight(p, q, dt, 0, 12);
 }
