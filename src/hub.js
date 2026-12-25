@@ -88,7 +88,7 @@ export function openHub() { HUB.chap = Math.min(17, save.get('chap', 0)); HUB.wh
 export function initHub(tap) {
   $('lobby').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.id === 'l-quit' || b.id === 'l-set') return; const d = b.dataset; SFX.play('ui'); let keep = 1;
-    if (d.t) { HUB.tab = d.t; HUB.pick = null; keep = 0; if (d.t === 'book') save.set('newStk', 0); if (d.t === 'dress') HUB.who = mine(); } else if (d.v) { HUB.chap = +d.v * 3 + HUB.chap % 3; } else if (d.c) HUB.chap = +d.c; else if (d.g) HUB.g = +d.g; else if (d.h) HUB.ch = d.h; else if (d.s) { HUB.sub = d.s; HUB.pick = null; keep = 0; } else if (d.w) { HUB.who = +d.w; HUB.pick = null; } else if (d.b) { HUB.bk = d.b; HUB.pick = null; keep = 0; }
+    if (d.t) { HUB.tab = d.t; HUB.pick = null; keep = 0; if (d.t === 'book') save.set('newStk', 0); if (d.t === 'dress') HUB.who = mine(); } else if (d.v) { HUB.chap = d.v * 3 + Math.max(0, [0, 1, 2].findIndex(j => !save.get('done' + (d.v * 3 + j), 0))); } else if (d.c) HUB.chap = +d.c; else if (d.g) HUB.g = +d.g; else if (d.h) HUB.ch = d.h; else if (d.s) { HUB.sub = d.s; HUB.pick = null; keep = 0; } else if (d.w) { HUB.who = +d.w; HUB.pick = null; } else if (d.b) { HUB.bk = d.b; HUB.pick = null; keep = 0; }
     else if (d.d) { G.diff = +d.d; save.set('diff', G.diff); } else if (d.i !== undefined) { HUB.pick = d.i; if (HUB.tab === 'dress' && owned(HUB.sub, d.i)) wear(HUB.sub, d.i); VIEW.dress(HUB.who, tryOn(HUB.who)); } else if (b.id === 'l-go') { go(); return; }
     if (HUB.tab !== 'dress' || HUB.pick === null) [0, 1].forEach(i => VIEW.dress(i, NETX.role === 'local' ? lookOf(i) : G.look[i])); if (HUB.tab === 'story') save.set('chap', HUB.chap); drawHub(keep);
   });

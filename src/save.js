@@ -60,3 +60,6 @@ export function settle(s) { // s: 'win', 'lose' or 'end'
 }
 export const gotPage = (world, k) => { const p = { ...(n('pages') || {}) }, id = world * 3 + k; if (p[id]) return; p[id] = 1; save.set('pages', p); earn(5); award(); };
 export const pageGot = id => !!(n('pages') || {})[id];
+// Coming back from the nine-chapter game: give the stars and stickers for what was already done, once,
+// and open the menu on the first new world.
+if (!d.six) { const k = STAGES.filter((s, i) => n('done' + i)).length; save.set('six', 1); if (k && d.bank === undefined) { earn(k * 15); award(); fresh.length = 0; if (n('done8') && n('chap') === 8) save.set('chap', 9); } }
