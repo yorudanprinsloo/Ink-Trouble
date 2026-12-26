@@ -2,6 +2,8 @@
 
 A cartoon game for two phones, or for one player with a computer partner, in 3D with a hand-inked 1930s look. Play the story together, or party games against each other. Play it in the browser at **https://yorudanprinsloo.github.io/Ink-Trouble/**. It is made for Android and iPhone browsers.
 
+![Pictures of the menu, three worlds, a boss fight, a party game, the wardrobe and the ending](docs/pictures.jpg)
+
 ## How to play together
 1. Both of you open the link and turn your phones sideways.
 2. One player taps **Host a game**, picks Nib or Smudge, and shares the 4-letter room code with **Send invite**.
