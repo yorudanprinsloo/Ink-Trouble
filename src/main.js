@@ -1,5 +1,5 @@
 // Start here: sets up the 3D view and runs the loop.
-import { G, NETX, H, R, ctl } from './core.js';
+import { G, NETX, H, R } from './core.js';
 import { tick, LOCAL } from './game.js';
 import { bot } from './cpu.js';
 import { NET } from './net.js';

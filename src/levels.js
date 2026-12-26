@@ -1,6 +1,6 @@
 // The three co-op puzzle levels, plus the arenas. Two paths run side by side: Nib's on the
 // left, Smudge's on the right. d is distance walked forward; the world's z is -d.
-import { clamp, hyp, G, NIB, SMUDGE, rng } from './core.js';
+import { clamp, hyp, NIB, SMUDGE, rng } from './core.js';
 
 export function builder(world) {
   const L = { world, el: [], hints: [], cps: [], split: [], areas: [], id: {} };
@@ -23,12 +23,37 @@ export function builder(world) {
     board: (x, d, y, of, who, kind) => add({ t: 'board', x, z: -d, y, of, who, kind: kind || 'keys' }),
     dial: (id, x, d, y) => add({ t: 'dial', id, x, z: -d, y, sig: id }),
     logic: (sig, inp) => add({ t: 'logic', sig, inp }),
+    // on while every input has been on for T seconds, such as both friends sitting in a toaster
+    hold: (sig, inp, T) => add({ t: 'hold', sig, inp, T }),
+    // the floor moves: v0 units a second, or v1 while its signal is on. Forward is plus.
+    belt: (x, d, w, l, top, v0, when, v1, o) => add({ t: 'belt', x, z: -(d + l / 2), w, l, top, h: 1, v0, v1: v1 ?? v0, when, ...o }),
+    // flames that go out while `off` is on, or that come and go by themselves (per, ph, duty)
+    fire: (x, d, w, l, top, off, o) => add({ t: 'fire', x, z: -(d + l / 2), w, l, top, off, ...o }),
+    steam: (x, d, top, h, when, o) => add({ t: 'steam', x, z: -d, top, h, when, r: 1.35, ...o }),
+    roll: (x, d0, d1, w, top, per, ph) => add({ t: 'roll', x, z: -(d0 + d1) / 2, d0, d1, w, top, per, ph: ph || 0 }),
+    bump: (x, d, top, r) => add({ t: 'bump', x, z: -d, top, r: r || 0.9 }),
+    // one shared pot: one friend knows what goes in next, the other knows who has to throw it
+    soup: (id, x, d, y, n) => add({ t: 'soup', id, x, z: -d, y, n, sig: id }),
+    bins: (x, d, top, who, of) => add({ t: 'bins', x, z: -d, top, who, of }),
+    // there only in the dark (dk) or only in the light
+    flip: (x, d, w, l, top, dk, o) => add({ t: 'flip', x, z: -(d + l / 2), w, l, top, h: 1.1, dk: !!dk, ...o }),
+    // a platform that copies how `who` walks around on their mat at px, pd
+    pup: (x0, x1, d0, d1, top, who, px, pd, o) => add({ t: 'pup', x: (x0 + x1) / 2, z: -d0, x0, x1, d0, d1, top, h: 0.6, w: 4, l: 4, who, px, pd, ps: 2.4, ...o }),
+    shelf: (id, x, d, top, who, rounds) => add({ t: 'shelf', id, x, z: -d, top, who, rounds, n: 5, sig: id }),
+    // waits for every stop on its way to be cleared
+    train: (id, x, d0, d1, top, w, l, spd, when, stops, foes) => add({ t: 'train', id, x, z: -d0, d0, d1, top, w, l, h: 1.4, spd, when, stops, foes: foes || [] }),
+    both: (sig, x, d, w, l, top) => add({ t: 'both', sig, x, z: -d, w, l, top }),
+    // there only while the friends are level with each other
+    tile: (x, d, w, l, top, o) => add({ t: 'tile', x, z: -(d + l / 2), w, l, top, h: 0.5, ...o }),
+    dots: (id, x, d, top, who, n) => add({ t: 'dots', id, x, z: -d, top, who, n, sig: id }),
+    chase: (d0, d1, sp, sig) => add({ t: 'chase', d0, d1, sp, sig, x: 0, z: -d0, top: 0 }),
+    page: (x, d, y) => add({ t: 'page', x, z: -d, y: y + 1, n: L.el.filter(e => e.t === 'page').length }),
     star: (x, d, y) => add({ t: 'star', x, z: -d, y: y + 1 }),
     foe: (k, x, d, top, w, l) => add({ t: 'foe', k, x, z: -d, top, w: w || 3, l: l || 3 }),
     arena: (d0, d1, w, top, sig, waves) => add({ t: 'arena', d0, d1, w, top, sig, waves }),
     exit: (x, d, top) => add({ t: 'exit', x, z: -d, top, r: 3 }),
     hint: (d0, d1, who, txt, until) => L.hints.push({ d0, d1, who, txt, until }),
-    cp: (d, top, nx, sx) => L.cps.push({ d, top, x: [nx ?? -7, sx ?? 7] }),
+    cp: (d, top, nx, sx, on) => L.cps.push({ d, top, x: [nx ?? -7, sx ?? 7], on }),
     split: (d0, d1) => L.split.push([d0, d1]),
     deco: (k, x, d, y, s, r, o) => add({ t: 'deco', k, x, z: -d, y: y || 0, s: s || 1, r: r || 0, ...o })
   };
@@ -86,7 +111,7 @@ function inkDesk() {
   b.box(0, 157.9, 22, 24, 7, { st: 'desk' }); b.cp(160, 7, -3, 3);
   b.plate(-6, 165, 7, 'p5', NIB); b.plate(6, 165, 7, 'p6', SMUDGE); b.logic('fin', ['p5', 'p6']); b.door(0, 169, 22, 'fin', { base: 7 });
   b.hint(158, 169, -1, 'Two locks, one door. Both of you, on the buttons, at the same time.', 'fin');
-  b.exit(0, 176, 7);
+  b.exit(0, 176, 7); b.page(9.6, -5.6, 0); b.page(-9, 126, 4.8); b.page(-10, 180, 7);
   b.deco('inkwell', -11, 10, 0, 1.3); b.deco('inkwell', 10, 3, 0, 1); b.deco('pencils', 10.5, 113, 0, 1.2); b.deco('lamp', -34, 60, -12, 3); b.deco('lamp', 38, 140, -12, 3.4, 3); b.deco('mug', 30, 30, -12, 3); b.deco('mug', -30, 120, -12, 3.4);
   b.deco('pencil', 0, 60, -9, 3, 0.4); b.deco('pencil', 0, 98, -9, 3, -0.5); b.deco('eraser', -26, 90, -12, 3, 0.4); b.deco('pencils', -9.5, 176, 7, 1.3); b.deco('inkwell', 9, 177, 7, 1.4);
   return L;
@@ -137,6 +162,7 @@ function musicRoom() {
   b.hint(147, 160, NIB, 'Stand on the cymbal. Smudge will send you flying!', 'c2'); b.hint(147, 158, SMUDGE, 'Is Nib on the cymbal? CRASH the button!', 'c2');
   b.hint(160, 172, NIB, 'Press the button to roll out a drum for Smudge.', 'c2'); b.cp(149, 5); b.cp(163, 12);
   b.box(0, 171.9, 24, 18, 12, { st: 'stage' }); b.cp(174, 12, -3, 3); b.exit(0, 183, 12); b.star(0, 177, 12);
+  b.page(0, 10.6, 6.2); b.page(7, 56.9, 5); b.page(-10.4, 187, 12);
   b.deco('note', -20, 30, 6, 2); b.deco('note', 20, 60, 8, 2.4); b.deco('note', -22, 96, 9, 2); b.deco('horn', 34, 110, -10, 3.4, -0.7); b.deco('drum', -32, 60, -12, 5); b.deco('horn', -34, 150, -10, 3.6, 0.7); b.deco('drum', 32, 20, -12, 5); b.deco('record', 0, 57, -6, 5); b.deco('note', 0, 137, 9, 1.6); b.deco('drum', 30, 170, -10, 6);
   b.deco('drum', -10.5, 4, 0, 0.9); b.deco('horn', 10, 3, 0, 0.8, -0.6); b.deco('horn', -10, 186, 12, 1, 0.6); b.deco('horn', 10, 186, 12, 1, -0.6);
   return L;
@@ -180,19 +206,23 @@ function clockTower() {
   b.hint(156, 181, NIB, 'Draw Smudge a stairway. Be quick, it fades!', 'z1'); b.hint(156, 176, SMUDGE, 'Climb the ink before it fades!', 'z1'); b.hint(178, 191, SMUDGE, 'Hit the button to bring Nib up!', 'z1');
   b.star(7, 170, 15.8); b.star(-7, 174, 16); b.cp(185, 18.4);
   b.box(0, 190.4, 26, 22, 18.4, { st: 'stone' }); b.cp(192, 18.4, -3, 3);
-  b.plate(-8, 197, 18.4, 'y1', NIB); b.plate(8, 197, 18.4, 'y2', SMUDGE); b.logic('fin', ['y1', 'y2']); b.door(0, 201, 26, 'fin', { base: 18.4 }); b.exit(0, 207, 18.4);
+  b.plate(-8, 197, 18.4, 'y1', NIB); b.plate(8, 197, 18.4, 'y2', SMUDGE); b.logic('fin', ['y1', 'y2']); b.door(0, 201, 26, 'fin', { base: 18.4 }); b.exit(0, 207, 18.4); b.page(-7.4, 26.2, 4.6); b.page(10.7, 56.75, 9.4); b.page(-9.4, 160.5, 17.8);
   b.deco('cog', -26, 20, 2, 5); b.deco('cog', 26, 50, 8, 6); b.deco('cog', -28, 80, 14, 6); b.deco('cog', 28, 110, 14, 5); b.deco('cog', -26, 140, 18, 6); b.deco('cog', 27, 175, 20, 6); b.deco('bell', 0, 200, 34, 3); b.deco('cog', 0, 112, 4, 5); b.deco('cog', -25, 190, 24, 5);
   b.deco('pencils', -10, 3, 0, 1); b.deco('inkwell', 10, 3, 0, 1);
   return L;
 }
 
-export const ADV = [inkDesk, musicRoom, clockTower];
+export const ADV = [inkDesk, musicRoom, clockTower]; // levels2.js adds the rest
 
+export const VALVE = [7, -0.5]; // where the Baron's two steam valves are: x (Nib's side is minus) and z
 export function arenaLevel(world, boss) {
   const b = builder(world), L = b.L; L.arena = true; L.bossArena = !!boss;
-  b.box(0, -11, 32, 31, 0, { st: ['desk', 'stage', 'stone'][world], h: 2 }); b.cp(-4, 0, -2.5, 2.5);
-  if (boss) { b.draw(-6, -5, 4.4, 4.4, 1.5, 7, { hid: 'flood' }); b.draw(6, -5, 4.4, 4.4, 1.5, 7, { hid: 'flood' }); }
-  const k = [['inkwell', 'pencils'], ['drum', 'horn'], ['bell', 'cog']][world];
+  // the last boss tears strips out of the floor, so there it is five sheets that Nib can ink back in
+  if (world === 5 && boss) for (let i = 0; i < 5; i++) b.draw((i - 2) * 5.6, -11, 5.5, 31, 0, 0, { strip: i, h: 0.6 });
+  else b.box(0, -11, 32, 31, 0, { st: ['desk', 'stage', 'stone', 'tile', 'plank', 'sheet'][world], h: 2 }); b.cp(-4, 0, -2.5, 2.5);
+  if (boss && world === 3) for (const w of [NIB, SMUDGE]) b.plate(w ? VALVE[0] : -VALVE[0], -VALVE[1], 0, 'v' + w, w, false, { hid: 'boil', r: 1.5 });
+  if (boss && world === 0) { b.draw(-6, -5, 4.4, 4.4, 1.5, 7, { hid: 'flood' }); b.draw(6, -5, 4.4, 4.4, 1.5, 7, { hid: 'flood' }); }
+  const k = [['inkwell', 'pencils'], ['drum', 'horn'], ['bell', 'cog'], ['jar', 'teapot'], ['block', 'teddy'], ['ball', 'pencils']][world];
   b.deco(k[0], -14, 16, 0, 1.3); b.deco(k[1], 14, 15, 0, 1.3); b.deco(k[1], -14.5, -8, 0, 1); b.deco(k[0], 14.5, -8, 0, 1);
   L.bound = { x: 13.5, z0: boss ? -8.5 : -14, z1: 9 };
   return L;
@@ -203,26 +233,45 @@ export function prepare(L, seed) {
   const rnd = rng(seed);
   for (const e of L.el) {
     e.hw = (e.w || (e.r || 0) * 2) / 2; e.hd = (e.l || (e.r || 0) * 2) / 2; e.cx = e.x; e.cz = e.z; e.dx = e.dz = e.da = 0; e.on = false; if (e.t !== 'launch' && e.t !== 'bounce') e.v = 0;
+    if (e.t === 'pad') { e.on = true; e.bot = e.top - e.h; } // party games draw these themselves
     if (e.t === 'box') { e.on = true; e.bot = e.top - e.h; }
     if (e.t === 'mov') { e.on = true; e.mv = true; e.a = { x: e.x, top: e.top, z: e.z }; e.bot = e.top - e.h; }
-    if (e.t === 'draw') { e.rem = 0; e.bot = e.top - e.h; }
+    if (e.t === 'draw') { e.rem = 0; e.bot = e.top - e.h; if (e.strip !== undefined) { e.on = true; e.rem = 999; L.holes = true; } }
     if (e.t === 'wall') { e.on = true; e.rem = 0; e.bot = e.base; e.top = e.base + e.h; e.pencil = true; }
     if (e.t === 'gear') { e.on = true; e.mv = true; e.cyl = true; e.hw = e.r; e.bot = e.top - e.h; }
     if (e.t === 'orb') { e.on = true; e.mv = true; e.cyl = true; e.hw = e.r; e.bot = e.top - e.h; }
     if (e.t === 'keys') { e.w = 0; e.seq = []; let last = -1; for (let i = 0; i < e.n; i++) { let k; do k = Math.floor(rnd() * 4); while (k === last); e.seq.push(k); last = k; } e.prog = 0; e.stepOn = -1; }
+    if (e.t === 'belt') { e.on = true; e.bot = e.top - e.h; e.bv = e.v0; e.roll = 0; }
+    if (e.t === 'fire' || e.t === 'steam') e.k = 0;
+    if (e.t === 'flip') { e.on = !e.dk; e.bot = e.top - e.h; }
+    if (e.t === 'tile') { e.on = false; e.bot = e.top - e.h; }
+    if (e.t === 'pup' || e.t === 'train') { e.on = true; e.mv = true; e.bot = e.top - e.h; e.fi = 0; }
+    if (e.t === 'soup') { e.prog = 0; e.seq = []; let a = rnd() < 0.5 ? 0 : 1; for (let i = 0; i < e.n; i++) { if (i && (rnd() < 0.62 || e.seq.slice(-2).every(s => s[0] === a) && i > 1)) a = 1 - a; e.seq.push([a, Math.floor(rnd() * 4)]); } }
+    if (e.t === 'bins') e.stepOn = -1;
+    if (e.t === 'shelf') { // five different toys, and which one is wanted each round
+      const all = []; for (let c = 0; c < 4; c++) for (let s = 0; s < 3; s++) for (let h = 0; h < 3; h++) all.push([c, s, h]);
+      const a = all.splice(Math.floor(rnd() * all.length), 1)[0], like = all.filter(q => q.filter((v, i) => v === a[i]).length === 2); e.toys = [a];
+      while (e.toys.length < e.n) { const from = e.toys.length < 4 ? like : all, q = from.splice(Math.floor(rnd() * from.length), 1)[0]; if (!e.toys.includes(q)) e.toys.push(q); }
+      e.toys.sort((p, q) => p[0] * 9 + p[1] * 3 + p[2] - q[0] * 9 - q[1] * 3 - q[2]); for (let i = e.n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [e.toys[i], e.toys[j]] = [e.toys[j], e.toys[i]]; }
+      e.want = []; for (let i = 0, last = -1; i < e.rounds; i++) { let k; do k = Math.floor(rnd() * e.n); while (k === last); e.want.push(k); last = k; } e.rd = 0; e.stepOn = -1;
+    }
+    if (e.t === 'dots') { const c = [0, 1, 2, 3, 4, 5, 6, 7, 8]; e.seq = []; while (e.seq.length < e.n) e.seq.push(c.splice(Math.floor(rnd() * c.length), 1)[0]); e.prog = 0; e.stepOn = -1; e.dw = 0; }
+    if (e.t === 'chase') { e.v = e.d0 - 9; e.st = 0; }
     if (e.t === 'dial') { e.tgt = [2 + Math.floor(rnd() * 9), 2 + Math.floor(rnd() * 9)]; e.val = [0, 0]; e.tk = [0, 0]; e.ok = 0; }
   }
-  L.solid = L.el.filter(e => ['box', 'mov', 'draw', 'wall', 'gear', 'orb'].includes(e.t));
+  L.solid = L.el.filter(e => ['box', 'mov', 'draw', 'wall', 'gear', 'orb', 'belt', 'flip', 'pup', 'train', 'tile', 'pad'].includes(e.t));
   L.stars = L.el.filter(e => e.t === 'star').length;
   L.cps.sort((a, b) => a.d - b.d);
-  L.end = Math.max(...L.el.filter(e => e.t !== 'deco').map(e => -e.z));
+  L.end = Math.max(...L.el.filter(e => e.t !== 'deco' && e.z !== undefined).map(e => -e.z));
   L.floorY = z => { let t = 0; for (const c of L.cps) if (-z >= c.d - 1) t = c.top; return t; };
   L.clampP = p => {
     if (L.bound) { p.x = clamp(p.x, -L.bound.x, L.bound.x); p.z = clamp(p.z, L.bound.z0, L.bound.z1); return; }
     p.x = clamp(p.x, -15, 15); p.z = Math.min(p.z, 7.4);
     for (const [a, b] of L.split) if (-p.z > a && -p.z < b) p.x = p.id ? Math.max(1.2, p.x) : Math.min(-1.2, p.x);
   };
-  L.respawn = p => { const c = L.cps[p.cp] || L.cps[0]; Object.assign(p, { x: c.x[p.id], y: c.top + 1.5, z: -c.d, vx: 0, vy: 0, vz: 0, fly: false, inv: 1.2, held: 0, face: Math.PI, dashT: 0, onG: false, gid: -1, padOk: true }); };
+  L.respawn = p => { const c = L.cps[p.cp] || L.cps[0], ride = c.on && L.el[L.id[c.on]]; const st = L.holes && L.el.filter(e => e.strip !== undefined && e.on).sort((q, r) => Math.abs(q.x - c.x[p.id]) - Math.abs(r.x - c.x[p.id]))[0]; Object.assign(p, { x: st ? st.x : c.x[p.id], y: c.top + 1.5, z: ride ? ride.cz : -c.d, vx: 0, vy: 0, vz: 0, fly: false, inv: 1.2, held: 0, face: Math.PI, dashT: 0, onG: false, gid: -1, padOk: true }); };
 }
 export const keyX = (e, k) => e.x + (k - 1.5) * 1.95;
+export const toyX = (e, k) => e.x + (k - (e.n - 1) / 2) * 1.6;
+export const dotAt = (e, c) => [e.x + (c % 3 - 1) * 2.3, e.z + (1 - Math.floor(c / 3)) * 2.3];
 export const near = (p, e, r) => hyp(p.x - e.x, p.z - e.z) < r;

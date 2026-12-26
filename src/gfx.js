@@ -4,15 +4,16 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 export { THREE };
 export const C = { ink: 0x1c1822, navy: 0x2a3466, navy2: 0x4a58a0, pink: 0xf28fa0, pinkD: 0xc45f78, gold: 0xf0b13c, goldD: 0xa9701c, red: 0xc9402f, redD: 0x7e2420, cream: 0xfff3d6, paper: 0xf1e2bd, paper2: 0xdcc797, grey: 0x9b958a, greyL: 0xc9c2b4, greyD: 0x6d685f, wood: 0xb5743c, woodD: 0x7d4a25, woodL: 0xd19a5b, green: 0x6f9a58, greenD: 0x3f6440, blue: 0x7fb0cc, teal: 0x3f8b8a, brass: 0xc98f34, stone: 0x8d86a0, stoneD: 0x5b5672, white: 0xffffff };
-export const U = { bend: { value: new THREE.Vector2(0, 0) }, time: { value: 0 }, fogC: { value: new THREE.Color(0xe9d9b4) }, fogN: { value: 30 }, fogF: { value: 95 }, ink: { value: new THREE.Color(C.ink) }, th: { value: 0.042 } };
+// bw: how grey the page is away from the heroes, at ha and hb. wipe: everything before this line has been rubbed out
+export const U = { bw: { value: 0 }, br: { value: 7 }, ha: { value: new THREE.Vector3() }, hb: { value: new THREE.Vector3() }, wipe: { value: -1e5 }, bend: { value: new THREE.Vector2(0, 0) }, time: { value: 0 }, fogC: { value: new THREE.Color(0xe9d9b4) }, fogN: { value: 30 }, fogF: { value: 95 }, ink: { value: new THREE.Color(C.ink) }, th: { value: 0.042 } };
 const ramp = new THREE.DataTexture(new Uint8Array([120, 120, 120, 255, 205, 205, 205, 255, 255, 255, 255, 255]), 3, 1); ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
 const BEND = '\n#ifdef USE_BEND\nmvPosition.y -= uBend.y*mvPosition.z*mvPosition.z; mvPosition.x += uBend.x*mvPosition.z*mvPosition.z; gl_Position = projectionMatrix*mvPosition;\n#endif\n';
-function ink(m) {
-  m.defines = Object.assign(m.defines || {}, { USE_BEND: 1 });
+function ink(m, page) {
+  m.defines = Object.assign(m.defines || {}, { USE_BEND: 1 }); if (page) m.defines.USE_PAGE = 1;
   m.onBeforeCompile = s => {
-    s.uniforms.uBend = U.bend;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uBend; varying vec3 vLP;').replace('#include <project_vertex>', '#include <project_vertex>' + BEND + '\nvLP = position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLP; float h31(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }')
+    s.uniforms.uBend = U.bend; for (const k of ['bw', 'br', 'ha', 'hb', 'wipe']) s.uniforms[k] = U[k];
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uBend; varying vec3 vLP;\n#ifdef USE_PAGE\nvarying vec3 vWP;\n#endif').replace('#include <project_vertex>', '#include <project_vertex>' + BEND + '\nvLP = position;\n#ifdef USE_PAGE\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;\n#endif');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n#ifdef USE_PAGE\nvarying vec3 vWP; uniform float bw, br, wipe; uniform vec3 ha, hb;\n#endif\nvarying vec3 vLP; float h31(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }')
       .replace('#include <opaque_fragment>', `
       float lum = dot(reflectedLight.directDiffuse, vec3(.333)) / max(.02, dot(diffuseColor.rgb, vec3(.333)));
       float dk = 1. - smoothstep(.12, .34, lum);
@@ -20,15 +21,20 @@ function ink(m) {
       float px = clamp(1. - fwidth(vLP.x + vLP.y + vLP.z) * 5., 0., 1.);
       outgoingLight *= 1. - dk * smoothstep(.62, .8, hl) * .3 * px;
       outgoingLight *= .965 + .07 * h31(floor(vLP * 26.)) ;
+      #ifdef USE_PAGE
+        if (-vWP.z < wipe + (h31(floor(vWP * 2.6)) - .5) * 1.7) discard;
+        float hd = min(distance(vWP, ha), distance(vWP, hb)) + sin(vWP.x * 1.9 + vWP.z * 1.3) * .35, sat = 1. - bw * smoothstep(br, br + .5, hd);
+        float gy = pow(clamp(dot(outgoingLight, vec3(.3, .59, .11)), 0., 1.), .62); outgoingLight = mix(vec3(gy), outgoingLight, sat);
+      #endif
       #include <opaque_fragment>`);
   };
   return m;
 }
-export const toon = o => ink(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, ...o }));
-export const MAT = toon();
-export const OUT = new THREE.ShaderMaterial({
-  side: THREE.BackSide, uniforms: { uBend: U.bend, uT: U.time, uFog: U.fogC, uN: U.fogN, uF: U.fogF, uInk: U.ink, uTh: U.th },
-  vertexShader: `attribute vec3 onor; uniform vec2 uBend; uniform float uT, uTh, uN, uF; varying float vF;
+export const toon = (o, page) => ink(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, ...o }), page);
+export const MAT = toon(), MATP = toon({}, 1), PAGE = { on: false }; // PAGE.on: what is built now belongs to the blank page
+const outline = page => new THREE.ShaderMaterial({ defines: page ? { USE_PAGE: 1 } : {},
+  side: THREE.BackSide, uniforms: { uBend: U.bend, uT: U.time, uFog: U.fogC, uN: U.fogN, uF: U.fogF, uInk: U.ink, uTh: U.th, wipe: U.wipe },
+  vertexShader: `attribute vec3 onor; varying float vZ; uniform vec2 uBend; uniform float uT, uTh, uN, uF; varying float vF;
     void main(){ vec4 p = vec4(position,1.); vec3 n = onor;
     #ifdef USE_INSTANCING
       p = instanceMatrix*p; n = mat3(instanceMatrix)*n;
@@ -36,11 +42,16 @@ export const OUT = new THREE.ShaderMaterial({
       vec4 mv = modelViewMatrix*p; n = normalize(normalMatrix*n); float d = -mv.z;
       float b = 1. + .22*sin(floor(uT*8.)*2.4 + position.x*5. + position.y*7.);
       mv.xyz += n * uTh * clamp(d*.075, .55, 2.6) * b;
-      mv.y -= uBend.y*mv.z*mv.z; mv.x += uBend.x*mv.z*mv.z; vF = smoothstep(uN, uF, d); gl_Position = projectionMatrix*mv; }`,
-  fragmentShader: `uniform vec3 uInk, uFog; varying float vF; void main(){ gl_FragColor = vec4(mix(uInk, uFog, vF),1.);
+      mv.y -= uBend.y*mv.z*mv.z; mv.x += uBend.x*mv.z*mv.z; vF = smoothstep(uN, uF, d); vZ = -(modelMatrix*p).z; gl_Position = projectionMatrix*mv; }`,
+  fragmentShader: `uniform vec3 uInk, uFog; uniform float wipe; varying float vF, vZ; void main(){
+    #ifdef USE_PAGE
+      if (vZ < wipe) discard;
+    #endif
+    gl_FragColor = vec4(mix(uInk, uFog, vF),1.);
     #include <colorspace_fragment>
   }`
 });
+export const OUT = outline(0), OUTP = outline(1);
 // ---------- Shapes ----------
 const cache = {};
 const memo = (k, f) => cache[k] || (cache[k] = f());
@@ -82,12 +93,12 @@ export class Kit {
   mesh(o = {}) { return meshOf(this.geo(), o); }
 }
 export function meshOf(geo, o = {}) {
-  const m = new THREE.Mesh(geo, o.mat || MAT); if (o.line !== false) { const l = new THREE.Mesh(geo, OUT); l.raycast = () => { }; m.add(l); m.userData.line = l; }
+  const m = new THREE.Mesh(geo, o.mat || (PAGE.on ? MATP : MAT)); if (o.line !== false) { const l = new THREE.Mesh(geo, PAGE.on ? OUTP : OUT); l.raycast = () => { }; m.add(l); m.userData.line = l; }
   m.castShadow = o.shadow !== false; m.receiveShadow = o.recv !== false; return m;
 }
 export const flashMat = toon({ emissive: 0xffd9a0, emissiveIntensity: 0.1 });
 export const ghostMat = toon({ transparent: true, opacity: 0.55 });
-export function setMat(o, m) { o.traverse(q => { if (q.isMesh && q.material !== OUT && !q.userData.keep) q.material = m; }); }
+export function setMat(o, m) { o.traverse(q => { if (q.isMesh && q.material !== OUT && q.material !== OUTP && !q.userData.keep) q.material = m; }); }
 
 // A rubber-hose arm or leg.
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _cc = new THREE.Vector3(), _t = new THREE.Vector3(), _u = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -109,6 +120,7 @@ export class Hose {
   }
 }
 // ---------- Flat pictures (tune boards, tiles, markers) ----------
+if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); }; // iPhones on iOS 15 don't have it
 export function paint(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); f(x, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.redraw = f2 => { x.clearRect(0, 0, w, h); f2(x, w, h); t.needsUpdate = true; }; return t; }
 export const SYM = ['#d8432f', '#e9ab2e', '#3f78c4', '#4e9a55'];
 export function sym(x, k, cx, cy, r, dim) {
