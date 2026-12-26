@@ -86,7 +86,7 @@ onState.fn = s => {
   else if (s === 'story' || s === 'line') { const o = G.story, L = STORY[o.id][o.line], b = L[0][0] === 'B', bi = b && L[0][1] ? +L[0][1] : o.w; show('story'); q('#story .say').classList.toggle('right', L[0] !== 'N'); q('#story img').src = b ? face[2 + bi] : face[L[0] === 'S' ? 1 : 0]; q('#story b').textContent = b ? BOSSES[bi].name : L[0] === 'S' ? 'SMUDGE' : 'NIB'; q('#story span').textContent = L[1]; if (s === 'story') MUS.start(o.id === 'end' ? 'ending' : 'puzzle'); }
   else if (s === 'intro') { show('intro'); $('intro').style.opacity = 1; const [a, b, c] = introText(); q('#intro h3').textContent = a; q('#intro h2').textContent = b; q('#intro p').textContent = c; MUS.start(tuneOf()); padNames(); }
   else if (s === 'play') { show('hud'); }
-  else if (s === 'win' || s === 'lose' || s === 'end') setTimeout(() => { if (G.st === s) results(s); }, s === 'end' ? 0 : s === 'win' ? 1500 : 900);
+  else if (s === 'win' || s === 'lose' || s === 'end') { if (s === 'end') { show(''); SFX.play('fanfare'); } setTimeout(() => { if (G.st === s) results(s); }, s === 'end' ? 2800 : s === 'win' ? 1500 : 900); } // the ending is worth a look first
   else if (s === 'pause') { $('paus').hidden = !G.paused; if (!G.paused) $('sets').hidden = true; pauseInfo(); syncScreen(G.paused || scr !== 'hud'); }
   else if (s === 'ready') { $('d-w').textContent = G.ready[mine()] ? 'Waiting for your partner...' : G.ready[1 - mine()] ? 'Your partner is ready!' : ''; }
 };
