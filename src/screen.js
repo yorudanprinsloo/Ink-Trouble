@@ -5,8 +5,8 @@ const el = document.documentElement, $ = id => document.getElementById(id);
 const inFull = () => document.fullscreenElement || document.webkitFullscreenElement, mode = m => matchMedia(`(display-mode:${m})`).matches;
 const can = !!((el.requestFullscreen && document.fullscreenEnabled) || (el.webkitRequestFullscreen && document.webkitFullscreenEnabled));
 const apple = /Mac|iP(hone|ad|od)/.test(navigator.userAgent) && navigator.maxTouchPoints > 1, ipad = apple && can, iphone = apple && !can;
-// Nothing to hide: the Android app, or opened from a Home Screen icon.
-const app = () => !!window.AndroidBridge || navigator.standalone === true || mode('standalone') || (mode('fullscreen') && !inFull());
+// Nothing to hide: the Android app, opened from a Home Screen icon, or shown inside another page on an iPhone.
+const app = () => !!window.AndroidBridge || (iphone && window.parent !== window) || navigator.standalone === true || mode('standalone') || (mode('fullscreen') && !inFull());
 
 const svg = (d, c = 'fsi') => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const GROW = 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', SHRINK = 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5', UP = 'M12 21V4M5 11l7-7 7 7', SHARE = 'M8 10H5v11h14V10h-3M12 15V3M8 6.5L12 3l4 3.5';

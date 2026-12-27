@@ -1,1 +1,13 @@
-{ "name": "ink-trouble", "private": true, "type": "module", "scripts": { "build": "./build.sh", "test": "node tests/puzzles.mjs && node tests/solo.mjs" }, "devDependencies": { "esbuild": "^0.25.0", "three": "0.180.0" } }
+{
+  "name": "ink-trouble",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "./build.sh",
+    "test": "node tests/puzzles.mjs && node tests/solo.mjs && node tests/bots.mjs && node tests/pages.mjs && node tests/modes.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "0.180.0"
+  }
+}

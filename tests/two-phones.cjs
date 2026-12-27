@@ -1,40 +1,37 @@
-// Two browser tabs play the whole story together as host and guest, through the real menus.
-// Needs the game served on localhost:8123. Run: node tests/two-phones.cjs [first stage] [last stage] [lag ms]
-const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
-const [a, b] = [+(process.argv[2] || 0), +(process.argv[3] || 8)], lag = +(process.argv[4] || 0);
+// Two browser tabs play together as host and guest, through the real menus.
+// Needs the game served on localhost:8123. Run one of:
+//   node tests/two-phones.cjs [first chapter 0-17] [last chapter] [lag ms, one way]
+//   node tests/two-phones.cjs modes [name ...]    the names are 0-6 (party games), cup, daily, rush, endless and bossrush
+const { pair, wait } = require('./pair.cjs'), MODES = ['0', '1', '2', '3', '4', '5', '6', 'cup', 'daily', 'rush', 'endless', 'bossrush'];
+const story = process.argv[2] !== 'modes', [a, b, lag] = story ? [+(process.argv[2] || 0), +(process.argv[3] || 17), +(process.argv[4] || 0)] : [0, 0, 0], list = process.argv.length > 3 ? process.argv.slice(3) : MODES;
+let bad = 0; const say = (ok, ...x) => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', ...x); };
 (async () => {
-  const br = await chromium.launch({ args: ['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
-  const cx = await br.newContext({ viewport: { width: 844, height: 390 } });
-  const src = fs.readFileSync(path.join(__dirname, 'walkthrough.mjs'), 'utf8').replace('export function walkthrough', 'window.__walk = function');
-  const ps = [], errs = [];
-  for (const n of ['host', 'guest']) {
-    const p = await cx.newPage(); p.on('pageerror', e => errs.push(n + ': ' + e.stack.slice(0, 300)));
-    await p.goto('http://localhost:8123/index.html?net=bc'); await p.waitForFunction(() => window.__ink); await p.evaluate(src); ps.push(p);
+  const P = await pair(lag), { h, errs } = P;
+  // One stage: wait until it is over and both phones agree on how it went
+  const stage = async (name, limit = 60000) => {
+    const t0 = Date.now(); let x, y, far = 0;
+    for (;;) {
+      await wait(250); [x, y] = await P.both(); if (errs.length) break;
+      if (x.st === 'play' && y.st === 'play' && x.k === y.k && x.k !== 'run' && x.k !== 'fly') { const d = Math.max(...[0, 1].map(i => x.p[i][4] || y.p[i][4] ? 0 : Math.hypot(x.p[i][0] - y.p[i][0], x.p[i][2] - y.p[i][2]))); if (d > 5) far++; }
+      if (P.over(x, y)) break; if (Date.now() - t0 > limit) { say(false, name, 'took too long', JSON.stringify([x, y])); return null; }
+    }
+    if (errs.length) { say(false, name, errs.join('\n')); return null; }
+    const same = ['k', 'i', 'w', 'sc', 'cup', 'rush', 'stars'].every(k => JSON.stringify(x[k]) === JSON.stringify(y[k]));
+    say(same, name.padEnd(12), x.k, 'world', x.w + 1, x.st, x.t + 's', x.sc ? x.sc.join(':') : '', x.rush ? 'wave ' + x.rush.join(' score ') : '', x.run ? x.run[0] + ' m' : '', far ? 'far apart ' + far + 'x' : '', same ? '' : JSON.stringify([x, y])); return same ? x : null;
+  };
+  if (story) {
+    await P.start(a); let tries = 0;
+    for (let i = a; i <= b;) { const x = await stage('chapter ' + (i + 1)); if (!x) break; if (x.st === 'lose') { if (++tries > 3) { say(false, 'lost four times'); break; } } else { tries = 0; i++; } if (i <= b) await P.next(); }
+    if (b === 17 && !bad) { await P.next(); for (let k = 0; k < 80 && (await P.info(h)).st !== 'end'; k++) await wait(250); if (await stage('the ending', 20000)) { await P.next(); await P.menu().catch(() => say(false, 'back to the menu')); } }
+  } else for (const m of list) {
+    await P.start(m);
+    if (m === 'rush' || m === 'endless') { // these only end when both are out, so stop them after a while
+      await wait(m === 'rush' ? 24000 : 9000); const e = await h.evaluate(() => { const G = __ink.G, n = G.rush ? G.rush.wave : G.run ? G.run.d : 0; setInterval(() => { if (G.st !== 'play') return; if (G.rush) G.p.forEach((p, i) => { if (!p.down) { p.hp = 1; __ink.R.hurt(i); } }); if (G.run && G.run.endless) { window.__still = 1; G.run.lives = 1; } }, 50); return n; });
+      if (!(e > 1)) say(false, m, 'did not get going', e);
+    }
+    let x = await stage(m); if (!x) break;
+    if (m === 'cup') for (let n = 2; n < 6 && x; n++) { await P.next(); x = await stage('cup ' + n); } if (m === 'bossrush') for (let n = 2; n < 12 && x && x.st !== 'end'; n++) { await P.next(); x = await stage('bossrush ' + n); } if (!x) break;
+    if (m === 'cup') { await P.next(); await P.menu(); } else await P.home(); if (m === 'rush' || m === 'endless') break; // the players are out of order now
   }
-  const [h, g] = ps;
-  await h.click('#t-host'); await h.click('#h-nib'); const code = await h.textContent('#h-c');
-  await g.click('#t-join'); await g.fill('#j-c', code); await g.click('#j-go');
-  await h.waitForSelector('#l-go', { state: 'visible' }); await h.click(`[data-c="${a}"]`); await h.click('[data-d="0"]'); await h.click('#l-go');
-  for (const p of ps) await p.evaluate(lag => {
-    const I = window.__ink, W = window.__walk(I.G); I.stop = true; I.V.norender = true; I.V.lock = 1; let ep = -1, q = [], fr = 0;
-    if (lag) { const raw = I.NET.raw.bind(I.NET); I.NET.raw = (d, u) => { const c = structuredClone(d); setTimeout(() => raw(c, u), lag); }; }
-    I.drive(dt => {
-      const G = I.G, me = I.NETX.me, out = [{}, {}];
-      if (G.kind === 'adv') { if (ep !== G.epoch) { ep = G.epoch; q = W.plan(G.world, me); window.__q = q; } if (G.st === 'play') out[me] = W.play(G.p[me], q); }
-      else if (G.kind) out[me] = I.bot(G.p[me], dt);
-      if (G.sup >= 100 && fr % 60 === 0) document.getElementById('bu').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
-      return out;
-    });
-    setInterval(() => { fr++; I.step(1 / 60); if (fr % 4 === 0) { I.draw(1 / 15, 16); I.drawUI(1 / 15); } if (I.G.st === 'story' && fr % 20 === 0) document.querySelector('#story .bub').click(); }, 6);
-  }, lag);
-  const info = p => p.evaluate(() => { const G = __ink.G; return { st: G.st, k: G.kind, i: G.stage, t: +G.stageT.toFixed(0), p: G.p.map(p => [+p.x.toFixed(1), +p.y.toFixed(1), +(-p.z).toFixed(1), p.hp, p.down]), sig: Object.keys(G.sig).filter(k => G.sig[k]).join(), boss: G.boss && G.boss.hp, run: G.run && [+G.run.d.toFixed(0), G.run.lives], left: (window.__q || []).length }; });
-  let last = '', fail = 0; const t0 = Date.now(); let at = t0;
-  while (Date.now() - t0 < 560000) {
-    await new Promise(r => setTimeout(r, 400)); const x = await info(h), y = await info(g), key = x.k + x.i + x.st;
-    if (key !== last) { console.log(((Date.now() - t0) / 1000).toFixed(0) + 's', x.k, x.i, 'host', x.st, 'guest', y.st, x.st === 'win' || x.st === 'lose' ? JSON.stringify([x, y]) : ''); last = key; at = Date.now(); }
-    if (['win', 'lose', 'end'].includes(x.st) && await h.isVisible('#d-go')) { if (x.st === 'lose') fail++; if (x.st === 'win' && x.i >= b || x.st === 'end') break; await h.click('#d-go'); await g.click('#d-go'); }
-    if (Date.now() - at > 130000) { console.log('STUCK', JSON.stringify([x, y])); fail = 99; break; }
-    if (errs.length) break;
-  }
-  console.log('errors', errs, 'losses', fail); await br.close(); process.exit(errs.length || fail > 90 ? 1 : 0);
+  if (errs.length) say(false, 'page errors', errs.join('\n')); await P.close(); process.exit(bad ? 1 : 0);
 })();
